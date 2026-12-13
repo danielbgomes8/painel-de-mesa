@@ -2928,6 +2928,14 @@ body:has(.telao) {
 .xp-texto[data-pronto] {
   color: var(--accent);
 }
+/* O atalho pro "Próximo nível", que só aparece quando o XP já dá: alvo de toque de 32px como o
+   resto da ficha (ver PR #33), e na cor do aviso pra ler como uma coisa só com ele. */
+.xp-subir {
+  align-self: flex-start;
+  min-height: 32px;
+  font-size: 12.5px;
+  color: var(--accent);
+}
 .lend {
   display: flex;
   flex-direction: column;

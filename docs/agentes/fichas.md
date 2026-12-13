@@ -279,11 +279,20 @@ acertando o número na ficha (`XpDoPersonagem.tsx`, dentro da ficha clássica, a
 barra e "Faltam 1.450 XP pro nível 4" ou "XP suficiente pro nível 4"). Contas em `lib/experiencia.ts` (10 testes).
 - **O XP não sobe o nível nem trava nada.** Campanha por marco simplesmente não usa (a barra fica vazia e o "Subir de nível" da ficha
   continua valendo pros dois jeitos de jogar). O nível mostrado vem das classes da ficha, não do XP.
+- **Quando o XP dá o próximo nível, a ficha avisa e encurta o caminho** (13/12/2026): o texto fica na cor de destaque, o card
+  "Próximo nível" da primeira classe que ainda sobe **já vem aberto** em vez de fechado, e o placar ganha o atalho
+  "⬆ Ver “Próximo nível”", que só rola até esse card (`aoIrParaSubida`, um `ref` no primeiro `.fj-proximo`). **Nada sobe sozinho**:
+  quem aplica continua sendo o jogador, no `SubirDeNivel` de sempre, e o Mestre segue podendo subir sem olhar o XP. Antes disto o
+  número era informação morta — ninguém achava o caminho do XP até o nível, que era a queixa.
+- **O placar aparece mesmo sem classe cadastrada** (13/12/2026): antes o bloco inteiro do XP sumia quando `nivelTotal` era 0
+  (`nivel > 0 &&` na ficha), então o Mestre não tinha onde lançar XP de quem está com a ficha pela metade. Sem classe não há escada:
+  mostra o total, o nível que aquele XP daria e o campo do Mestre — sem repetir o "cadastre a classe" que a ficha já diz logo acima.
+  O campo do Mestre ganhou nome pra leitor de tela (`CampoNumero rotulo=`). Tela: `XpDoPersonagem.test.ts` (8 testes).
 - **Tabela de XP por nível**: a do livro (igual em 2014 e 2024). O SRD 5.2 na open5e só me deixou conferir dois pontos (64.000 no nível
   10 e 355.000 no 20); o resto veio do livro básico. Multiclasse usa o nível TOTAL.
 - Log: toda linha começa com 🏅 ("🏅 Ana ganhou 300 XP (total 1.250)"); o recap da sessão ganhou a seção "XP" com essas linhas.
-- **Não cobre**: calcular o XP pelos monstros derrotados (o catálogo tem o XP por ND, mas o app não sabe quem morreu "de verdade"),
-  XP por jogador diferente no mesmo prêmio, e subir o nível automático ao bater o limite.
+- **Não cobre**: XP por jogador diferente no mesmo prêmio e subir o nível automático ao bater o limite (decisão, não falta: ver o
+  item acima). Calcular o XP pelos monstros derrotados passou a existir no "Encerrar combate" (o Mestre confirma quem conta).
 
 ## Efeito de magia na CA (19/10/2026, sem migration)
 
