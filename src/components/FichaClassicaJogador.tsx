@@ -3,7 +3,9 @@
 import type { Sala } from "@/hooks/useSala";
 import type { Atributo, NivelProficiencia, Pericia, Personagem } from "@/lib/tipos";
 import { NOME_CLASSE } from "@/lib/classesNomes";
+import { useRef } from "react";
 import { XpDoPersonagem } from "@/components/XpDoPersonagem";
+import { normalizarXp, progressoDeXp } from "@/lib/experiencia";
 import { useCatalogoClasses } from "@/hooks/useCatalogoClasses";
 import { AvisoCatalogo } from "@/components/FichaClasse";
 import {
@@ -119,6 +121,10 @@ export function FichaClassicaJogador({
   const catalogoClasses = useCatalogoClasses();
 
   const nivel = nivelTotal(classes);
+  const progressoXp = progressoDeXp(normalizarXp(p.xp), nivel);
+  // A primeira classe que ainda tem pra onde subir: é a seção que o atalho do XP abre e para onde rola.
+  const indicePrimeiroProximo = classes.findIndex((c) => c.nivel < 20);
+  const proximoNivelRef = useRef<HTMLDivElement | null>(null);
   const prof = bonusProficiencia(nivel);
   const conjuradoras = classes.filter((c) => c.conjurador !== "nenhum" && c.atributo_conjuracao);
   const modCon = modificador(atributos.con);
@@ -193,16 +199,26 @@ export function FichaClassicaJogador({
         </p>
       )}
 
-      {nivel > 0 && <XpDoPersonagem xp={p.xp} nivel={nivel} mestreEdita={souMestre && editavel} onSalvar={(xp) => patch({ xp })} />}
+      <XpDoPersonagem
+        xp={p.xp}
+        nivel={nivel}
+        mestreEdita={souMestre && editavel}
+        onSalvar={(xp) => patch({ xp })}
+        aoIrParaSubida={
+          indicePrimeiroProximo >= 0
+            ? () => proximoNivelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+            : undefined
+        }
+      />
 
       {classes.map((c, i) => {
         if (c.nivel >= 20) return null;
         const novas = catalogoClasses.catalogo?.habilidadesDoNivel(c.classe, c.nivel + 1) ?? null;
         const pv = classes.length === 1 ? pvAoSubir(p.hd_die, modCon) : null;
         return (
-          <div key={i} className="fj-proximo">
+          <div key={i} className="fj-proximo" ref={i === indicePrimeiroProximo ? proximoNivelRef : undefined}>
             <SecaoRecolhivel
-              abertoInicial={false}
+              abertoInicial={(progressoXp?.podeSubir ?? false) && i === indicePrimeiroProximo}
               titulo={
                 <h4>
                   Próximo nível · {NOME_CLASSE[c.classe]} {c.nivel + 1}

@@ -14,10 +14,14 @@ export function CampoNumero({
   valor,
   onCommit,
   className = "",
+  rotulo,
 }: {
   valor: number;
   onCommit: (n: number) => void;
   className?: string;
+  /** Nome do campo pra quem usa leitor de tela, onde não há `<label>` em volta (a ficha costuma pôr só
+   *  o título da seção ao lado). */
+  rotulo?: string;
 }) {
   const [rascunho, setRascunho] = useState(String(valor));
   const focado = useRef(false);
@@ -38,6 +42,7 @@ export function CampoNumero({
   return (
     <input
       className={className}
+      aria-label={rotulo}
       type="number"
       inputMode="numeric"
       value={rascunho}

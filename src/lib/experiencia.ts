@@ -5,7 +5,9 @@
  *
  * O XP é um número por personagem (`xp`, migration 0030) que só o Mestre mexe. Ele NÃO sobe o nível
  * sozinho nem trava nada: campanha por marco simplesmente não usa o XP, e o "Subir de nível" da ficha
- * continua valendo pros dois jeitos de jogar. O XP só mostra quanto falta.
+ * continua valendo pros dois jeitos de jogar. O que o XP faz, quando dá pro próximo nível, é avisar
+ * (`podeSubir`) — a ficha destaca o texto, já abre a seção "Próximo nível" e oferece o atalho até ela.
+ * Quem sobe continua sendo o jogador, no fluxo de sempre.
  */
 
 export const XP_MAXIMO = 10_000_000;
