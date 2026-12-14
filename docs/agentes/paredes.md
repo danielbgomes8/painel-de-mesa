@@ -114,40 +114,25 @@
     **apagar virou borracha** (passar o dedo tira os trechos por onde ele passa).
     Os contornos pretos são desenhados todos antes das cores (`desenharParedes`),
     senão cada emenda da curva ganhava uma marca escura.
-  - **Importar paredes de um arquivo** (01/10/2026, sem migration; pedido do Daniel:
-    "paredes e portas automáticas"). No fim de "Paredes e visão", fechado
-    (`ImportarParedes.tsx`, regras em `lib/importarParedes.ts`). **O passo a passo
-    fica escrito na própria tela** (pedido do Daniel: ele joga, não mestra, e não vai
-    estar do lado pra explicar — quem tem a imagem do mapa é o Mestre). O Mestre copia o
-    pedido (`pedidoDeParedes`, com o tamanho da cena), manda pra uma IA que enxergue
-    imagens junto com o mapa, e cola a resposta (ou escolhe o arquivo): um JSON
-    `{largura, altura, paredes: [[x1,y1,x2,y2]], portas: [...]}`. O app leva as
-    coordenadas pro tamanho da cena (a imagem guardada é reduzida), prende no mapa,
-    fecha as frestas e grava tudo **numa escrita só** pelo `muros.adicionar` de
-    sempre — então "↩ desfazer parede" tira a importação inteira. **É rascunho**: o
-    Mestre confere e corrige. O que foi testado antes de escolher este caminho, com
-    dois mapas reais (um pergaminho com grade, um cenário pintado): **detectar por
-    cor/contraste não serve** (limiar acha contorno furado e marca legenda, bússola e
-    borda como parede; "tocar no cômodo" vaza pela porta ou não chega na parede,
-    porque a luz pintada muda a cor do chão); já a IA olhando a imagem acertou as 53
-    paredes e 10 portas do pergaminho dentro da faixa de pedra, e no pintado acertou
-    o contorno mas errou o interior e não achou porta. Não refazer a detecção por
-    pixel sem um motivo novo. **Fechar fresta nunca muda de lugar uma linha do
-    arquivo** (`soldarPontas`): só estica a parede na direção dela ou acrescenta um
-    trechinho. A primeira versão puxava a ponta até a ponta vizinha, e isso entortava
-    a parede e **abria o "T" de outra parede no meio dela** — visto rodando o arquivo
-    real, não nos testes. Os trechinhos contam no limite de 400. **Conferido na
-    tela de verdade em 02/10/2026** (robô provisório contra o banco, na sala `ci-teste`,
-    depois apagado): colar JSON em bloco ```json, escala 600×400 → 900×600, 2 frestas
-    fechadas, 5 paredes + 1 porta gravadas numa escrita só, "↩ desfazer parede" tirou
-    tudo, sem erro no console. **Altura medida a 375px no mesmo dia**: fechada 51 px,
-    aberta e vazia 579 px, com a resposta colada 625 px; botões de 36 a 38 px, nada passa
-    da largura da tela. **Arquivo de IA de verdade conferido em 06/10/2026**
-    (`paredes-mapa-ruinas.json`, 1125×1125, 55 paredes, 0 portas; robô provisório contra a `ci-teste`, depois apagado): escolhido pelo
-    botão "escolher arquivo…", "Prontas pra entrar: 55 paredes e 0 portas. Fechei 2 frestas", 55 gravadas numa escrita só, nenhuma fora do
-    mapa, "↩ desfazer parede" tirou tudo, sem erro no console. **Com a imagem de verdade** (mesmo dia; `art-ruined-village-battle-map-30x30`, 1080×1080 webp, que a cena guardou sem reduzir): as 55 paredes caem sobre
-    os muros das cinco construções e dos dois muretes de caminho, vãos de porta e brecha ficam abertos; o arquivo veio **sem nenhuma porta**, então
-    os vãos são só vãos (a visão passa por eles). Escala 1125 → 1080 sem desvio visível. Rascunho bom, o Mestre ainda confere. Não há robô fixo para isso, só `ImportarParedes.test.ts` com banco de mentira. **Portas nos vãos** (06/10/2026, sem migration; `lib/vaos.ts`, 10 testes, botão `VaosViramPortas` em "Paredes e visão"): a IA não marca portas, então o botão
+  - **Importar paredes de um arquivo — REMOVIDO em 13/12/2026** (decisão do Daniel: tirar o recurso do projeto e seguir sem ele).
+    Existiu de 01/10 a 13/12/2026, no fim de "Paredes e visão", fechado: o Mestre copiava um pedido com o tamanho da cena
+    (`pedidoDeParedes`), mandava pra uma IA que enxergasse imagens junto com o mapa e colava a resposta — um JSON
+    `{largura, altura, paredes, portas}` — ou escolhia um **arquivo Universal VTT** do Dungeondraft/Dungeon Scrawl. O app levava as
+    coordenadas pro tamanho da cena, fechava as frestas e gravava numa escrita só. Passava nos testes e nos arquivos de exemplo
+    (`paredes-mapa-ruinas.json`, 55 paredes), mas **nunca foi usado numa mesa de verdade**: desde a publicação ele nunca chegou a ser
+    conferido na tela com o banco real, e os mestres nunca foram avisados de que existia. Saíram junto `ImportarParedes.tsx`,
+    `lib/importarParedes.ts`, `lib/uvtt.ts` (que só existia pra alimentar essa tela — nada mais no app o usava) e os quatro testes,
+    mais o botão **▭ fechar a borda do mapa** (`contornoQueFalta`), que morava na mesma seção. **Não recriar sem ele pedir.** Está
+    tudo no Git: o último commit com o recurso inteiro é `93a140f` (`git show 93a140f:src/lib/importarParedes.ts`).
+  - **O que aprendemos ali e continua valendo** (não jogar fora com o recurso):
+    **Detectar parede por cor/contraste não serve** — testado com dois mapas reais (um pergaminho com grade, um cenário pintado):
+    o limiar acha contorno furado e marca legenda, bússola e borda como parede; "tocar no cômodo" vaza pela porta ou não chega na
+    parede, porque a luz pintada muda a cor do chão. A IA olhando a imagem acertou as 53 paredes e 10 portas do pergaminho, e no
+    pintado acertou o contorno mas errou o interior. Não refazer a detecção por pixel sem um motivo novo.
+    **Fechar fresta não pode mudar de lugar uma linha do arquivo**: a primeira versão puxava a ponta até a ponta vizinha, o que
+    entortava a parede e **abria o "T" de outra parede no meio dela** — visto rodando o arquivo real, não nos testes. A versão que
+    ficou (`soldarPontas`) só esticava a parede na direção dela ou acrescentava um trechinho.
+  - **Portas nos vãos** (06/10/2026, sem migration; `lib/vaos.ts`, 10 testes, botão `VaosViramPortas` em "Paredes e visão"): a IA não marca portas, então o botão
     "🚪 marcar N vãos como portas" acha onde duas paredes se apontam na mesma linha (até 20° de desvio) com abertura de meio a **dois** quadradinhos (sem
     grade: 1,5% a 4% do lado do mapa), sem outra parede no meio, cada ponta num vão só (o mais curto ganha), sem porta já ali. Entram como portas **abertas**
     (a vista não muda; o Mestre fecha as que importam tocando com ✋ mover) numa escrita só, então "↩ desfazer parede" tira todas. **Conferido no mapa das ruínas de verdade (06/10/2026):** o botão diz "marcar 15 vãos como portas", entram 15 portas abertas (as 55 paredes ficam), caem nas quebras dos muros das construções e dos muretes; alguns vãos pequenos em fila num mesmo muro (leste da construção de baixo à direita) são mais ruína quebrada que porta — é rascunho, o Mestre apaga as que não valem. No mesmo mapa, com
@@ -206,11 +191,10 @@ pasta `scripts/mapas` mostra os scripts).
 
 O que ficou, e é o caminho de paredes hoje:
 - **Desenhar à mão** (ferramenta "Paredes e portas": parede, curva, porta, cômodo, apagar; ver "Mapas com névoa de guerra").
-- **Importar de arquivo** (seção "importar paredes de um arquivo", `ImportarParedes.tsx`): resposta de IA de visão (JSON, com o
-  "pedido" que o app copia), **arquivo Universal VTT** do Dungeondraft/Dungeon Scrawl (`lib/uvtt.ts`, 5 testes; descarta a imagem
-  embutida, corta a parede por baixo de cada porta, avisa se a proporção do mapa difere; **nunca testado com `.dd2vtt` real**) e
-  **▭ fechar a borda do mapa**. Mais o botão de marcar vãos como portas (`lib/vaos.ts`). Entra tudo como rascunho, numa escrita só,
-  e "↩ desfazer parede" tira a importação inteira.
+- **Marcar vãos como portas** (botão `VaosViramPortas`, `lib/vaos.ts`): entra como rascunho, numa escrita só, e
+  "↩ desfazer parede" tira tudo de uma vez.
+- **Importar de arquivo saiu em 13/12/2026** (com ele foram o Universal VTT e o "▭ fechar a borda do mapa"): ver o item
+  "Importar paredes de um arquivo — REMOVIDO" acima.
 
 Lições que valem se um dia voltar (o resto está nos commits):
 - **Gabarito exato sem desenhar à mão**: o One Page Dungeon do Watabou (uso livre dos mapas gerados) exporta JSON de geometria
