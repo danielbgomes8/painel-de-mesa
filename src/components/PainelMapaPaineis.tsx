@@ -7,7 +7,6 @@ import type { Paredes } from "@/hooks/useParedes";
 import type { Pecas } from "@/hooks/usePecas";
 import { ControlesDeMarca, ListaDeNotas, resumoDasMarcas } from "@/components/MarcasDoMapa";
 import { ControlesDeArea } from "@/components/ControlesDeArea";
-import { ImportarParedes } from "@/components/ImportarParedes";
 import { BotaoRemover } from "@/components/BotaoRemover";
 import { CampoNumero } from "@/components/CampoNumero";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -564,7 +563,6 @@ export function PainelParedes({
         )}
       </div>
       <VaosViramPortas cena={cena} paredes={muros.paredes} adicionar={muros.adicionar} />
-      <ImportarParedes cena={cena} paredes={muros.paredes} adicionar={muros.adicionar} />
     </>
   );
 }
