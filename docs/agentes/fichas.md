@@ -85,6 +85,38 @@
   "editar" atrás: a ficha do jogador está sempre editável pra ele e pro
   Mestre, e um campo de texto rolando por dentro não dá pra ler no turno.
   Antes os ataques do jogador ficavam escondidos em "+ ver ficha completa".
+- **Etiqueta de ação / bônus / reação** (`lib/acoes.ts` + `EtiquetaAcao.tsx`,
+  16/12/2026, **sem migration**): pílula colorida do lado do nome, nos três
+  lugares onde se procura o que fazer no turno — ataque, magia e habilidade de
+  classe. O Daniel pediu olhando a ficha do Paladino: "não mostra o que é ação,
+  o que é bônus, na hora do jogo fica meio confuso ficar procurando".
+  Cada peça tira a etiqueta de um lugar diferente, e **nenhuma coluna nova**:
+  - **ataque calculado**: campo `acao` dentro do JSON de `ataques` (migration
+    0027 já guarda objeto livre), escolhido no seletor "custa no turno".
+  - **ataque em texto livre**: `[bônus]` no começo da linha (também `[ação]`,
+    `[reação]`, `[livre]`, com ou sem acento). Precisa existir porque ficha
+    antiga tem TODOS os ataques no texto livre — a do Gracewick, por exemplo.
+    **`textoEfetivoDeAtaques` tira as etiquetas**: é o texto que o painel de
+    rolagem lê, e com elas dentro o botão sairia "🎲 [bônus] Impor as Mãos".
+    Quem desenha a pílula é a ficha, que lê a coluna `ataque` crua.
+  - **magia**: sai do `tempo` que o catálogo já guarda ("1 ação bônus").
+    Pegadinha testada: "ação bônus" **contém** "ação" — a alternativa longa vem
+    primeiro na regex, senão Escudo da Fé vira "ação" e o jogador gasta a ação
+    errada. Tempo que não cabe num turno ("1 minuto") não ganha pílula.
+  - **habilidade de classe**: campo `acao` **curado** em `classesSrd.ts`,
+    preenchido só onde a descrição conferida no SRD declara o custo ("Ação
+    bônus:", "Reação contra…", "(sem ação)"). Começou como detector que lia a
+    descrição e **foi trocado**: ele perdia a Fúria do Bárbaro ("Ação bônus
+    (sem armadura pesada)" — o parêntese não casava) e as três Reações do
+    Monge/Ladino, e marcava como bônus o Bote Instintivo, que só MENCIONA a
+    Fúria. 21 habilidades etiquetadas. **Onde a descrição não diz, não há
+    etiqueta** (o Canalizar Divindade do Clérigo não tem, o do Paladino tem):
+    no meio do turno, etiqueta errada é pior que etiqueta nenhuma. Guarda em
+    `acoes.test.ts` — se alguém "completar" o catálogo de memória, quebra.
+  Custo medido a 375px: a pílula não mexe na altura da lista de ataques; na
+  lista de magias o nome quebra numa linha a mais e a linha vai de ~52px pra
+  ~67px (o botão do nome tem 115px fixos). A pílula é **só leitura**, não é
+  alvo de toque — não vale a regra dos 32px.
 - **Ficha completa abre pra LER** (`FichaCompleta.tsx`): texto inteiro, sem a
   caixinha de 3 linhas com rolagem por dentro, e as seções vêm **recolhidas**
   (sumário; a ficha do Daniel Gracewick ia de ~22 mil px pra ~5 mil). Quem pode

@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import type { AlterarListas, MagiaPersonagem, Personagem } from "@/lib/tipos";
 import { acharIgual } from "@/lib/inventario";
+import { acaoDoTempoDeMagia } from "@/lib/acoes";
+import { EtiquetaAcao } from "@/components/EtiquetaAcao";
 import { useCatalogoMagias } from "@/hooks/useCatalogoMagias";
 import type { MagiaCatalogo } from "@/lib/magiasSrd";
 import {
@@ -257,6 +259,9 @@ export function MagiasPersonagem({
                         onClick={() => setAberta(detalhe ? null : indice)}
                       >
                         {magia.nome || "(sem nome)"}
+                        {/* Sai do `tempo` que a magia já guarda: nada a cadastrar. Some
+                         *  quando o tempo não cabe num turno ("10 minutos"). */}
+                        <EtiquetaAcao acao={acaoDoTempoDeMagia(magia.tempo)} />
                         {magia.concentracao && <span className="fc-tag" title="Concentração">C</span>}
                         {magia.ritual && <span className="fc-tag" title="Ritual">R</span>}
                       </button>

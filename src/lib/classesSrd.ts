@@ -1,3 +1,4 @@
+import type { Acao } from "./acoes";
 import type { CampoModificavel, ClasseBase } from "./tipos";
 import { NOME_CLASSE } from "./classesNomes";
 
@@ -28,6 +29,14 @@ export type HabilidadeClasse = {
   classe: ClasseBase;
   nivel: number;
   nome: string;
+  /** O que a habilidade custa no turno — vira pílula na ficha (ver `lib/acoes.ts`).
+   *  **Só é preenchida quando a própria descrição declara o custo** ("Ação bônus:",
+   *  "Reação contra...", "(sem ação)"): é transcrição do texto que já veio conferido do
+   *  SRD, não memória. Onde a descrição não diz, fica vazia e a ficha não mostra pílula
+   *  nenhuma — é por isso que o Canalizar Divindade do Paladino tem etiqueta (a descrição
+   *  diz "ação bônus") e o do Clérigo não tem. Dizer errado é pior que não dizer: quem lê
+   *  está no meio do turno. Pra preencher uma nova, confira na fonte e cite na descrição. */
+  acao?: Acao;
   descricao: string;
   /** Quando a habilidade é um bônus que liga/desliga num número que a
    *  calculadora já soma (CD de magia, resistência, PP) — sugestão pronta
@@ -46,6 +55,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "feiticeiro",
     nivel: 1,
     nome: "Feitiçaria Inata",
+    acao: "bonus",
     descricao:
       "Ação bônus, 2 usos (voltam num descanso longo): por 1 minuto, CD de magia +1 e vantagem nos ataques de magia.",
     sugestaoModificador: { campo: "cd_magia", delta: 1 },
@@ -105,6 +115,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "barbaro",
     nivel: 1,
     nome: "Fúria",
+    acao: "bonus",
     descricao:
       "Ação bônus (sem armadura pesada): resistência a dano cortante/perfurante/contundente e bônus de dano corpo a corpo com Força. Usos por nível — cadastre em Recursos. Recupera 1 uso no descanso curto, todos no longo.",
   },
@@ -232,6 +243,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "guerreiro",
     nivel: 1,
     nome: "Segundo Fôlego",
+    acao: "bonus",
     descricao:
       "Ação bônus: recupera 1d10 + nível de Guerreiro em PV. 2 usos (3 a partir do nível 4, 4 a partir do 10) — recupera 1 uso no descanso curto, todos no longo.",
   },
@@ -321,6 +333,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "monge",
     nivel: 1,
     nome: "Artes Marciais",
+    acao: "bonus",
     descricao:
       "Desarmado ou com arma de monge (simples, ou marcial leve), sem armadura/escudo: ataque desarmado como ação bônus, rola o dado de Artes Marciais (1d6, sobe com o nível) no lugar do dano normal, e usa Destreza em vez de Força pra acerto, dano e CD de agarrar/empurrar.",
   },
@@ -354,6 +367,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "monge",
     nivel: 3,
     nome: "Desviar Ataques",
+    acao: "reacao",
     descricao:
       "Reação contra um ataque que causa dano de porrete/perfurante/cortante: reduz o dano em 1d10 + Destreza + nível de Monge. Se zerar o dano, pode gastar 1 Ponto de Foco pra atingir outra criatura por perto (resistência de Destreza ou leva 2 rolagens do dado de Artes Marciais + Destreza).",
   },
@@ -373,6 +387,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "monge",
     nivel: 4,
     nome: "Queda Suave",
+    acao: "reacao",
     descricao: "Reação ao cair: reduz o dano da queda em 5x o nível de Monge.",
   },
   {
@@ -442,6 +457,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "monge",
     nivel: 18,
     nome: "Defesa Superior",
+    acao: "acao",
     descricao: "Ação: gasta 3 Pontos de Foco, resistência a todo dano (menos Força) por 1 minuto ou até ficar Incapacitado.",
   },
   {
@@ -460,6 +476,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "bardo",
     nivel: 1,
     nome: "Inspiração de Bardo",
+    acao: "bonus",
     descricao:
       "Ação bônus: dá um dado de Inspiração (d6, sobe com o nível) pra uma criatura que veja/ouça você, a até 18m. Ela usa em até 1 hora, somando a um d20 que tenha falhado. Usos = modificador de Carisma (mínimo 1); recupera tudo num descanso longo.",
   },
@@ -497,12 +514,14 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "bardo",
     nivel: 5,
     nome: "Fonte de Inspiração",
+    acao: "livre",
     descricao: "Recupera toda a Inspiração de Bardo num descanso curto ou longo. Também pode gastar um espaço de magia (sem ação) pra recuperar 1 uso.",
   },
   {
     classe: "bardo",
     nivel: 7,
     nome: "Contracanto",
+    acao: "reacao",
     descricao: "Reação: alguém a até 9m (ou você) falhou contra Enfeitiçado/Amedrontado? Rola de novo, com vantagem.",
   },
   {
@@ -635,6 +654,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "clerigo",
     nivel: 10,
     nome: "Intervenção Divina",
+    acao: "acao",
     descricao: "Ação: lança de graça, sem componente material, qualquer magia de Clérigo até nível 5 que não use reação. 1x por descanso longo.",
   },
   {
@@ -678,12 +698,14 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "druida",
     nivel: 2,
     nome: "Companheiro Selvagem",
+    acao: "acao",
     descricao: "Ação: gasta um espaço de magia ou um uso de Forma Selvagem pra conjurar Encontrar Familiar sem componente material (familiar Fada, some no descanso longo).",
   },
   {
     classe: "druida",
     nivel: 2,
     nome: "Forma Selvagem",
+    acao: "bonus",
     descricao:
       "Ação bônus: vira uma Fera que já conhece (CR até 1/4 no início, sem voo) por metade do nível de Druida em horas. 2 usos (sobe com o nível); recupera 1 no descanso curto, todos no longo. Conhece mais formas, com CR maior, à medida que sobe de nível.",
   },
@@ -703,6 +725,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "druida",
     nivel: 5,
     nome: "Ressurgimento Selvagem",
+    acao: "livre",
     descricao:
       "Sem usos de Forma Selvagem? Gasta um espaço de magia pra ganhar um (sem ação). Também pode virar 1 uso de Forma Selvagem num espaço de nível 1, 1x por descanso longo.",
   },
@@ -767,6 +790,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "ladino",
     nivel: 2,
     nome: "Ação Ardilosa",
+    acao: "bonus",
     descricao: "Ação bônus: Disparada, Desengajar ou Esconder.",
   },
   {
@@ -779,6 +803,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "ladino",
     nivel: 3,
     nome: "Mira Firme",
+    acao: "bonus",
     descricao: "Ação bônus, sem ter se movido este turno: vantagem no próximo ataque. Deslocamento vira 0 até o fim do turno.",
   },
   {
@@ -791,6 +816,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "ladino",
     nivel: 5,
     nome: "Esquiva Inata",
+    acao: "reacao",
     descricao: "Reação a ser acertado por quem você vê: reduz o dano à metade (arredondado pra baixo).",
   },
   {
@@ -911,6 +937,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "paladino",
     nivel: 1,
     nome: "Impor as Mãos",
+    acao: "bonus",
     descricao:
       "Reserva de cura = 5x nível de Paladino. Ação bônus: toca alguém e usa o quanto quiser da reserva pra curar PV, ou gasta 5 PV da reserva pra remover Envenenado.",
   },
@@ -942,6 +969,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "paladino",
     nivel: 3,
     nome: "Canalizar Divindade",
+    acao: "bonus",
     descricao:
       "2 usos (mais um no nível 11): Sentido Divino (ação bônus, detecta Celestiais/Corruptores/Mortos-vivos por 10 min a 18m). Recupera 1 uso no descanso curto, todos no longo.",
   },
@@ -1075,6 +1103,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "patrulheiro",
     nivel: 10,
     nome: "Incansável",
+    acao: "acao",
     descricao: "Ação: PV temporário = 1d8 + Sabedoria (mín. 1); usos = mod. de Sabedoria (mín. 1). Também tira 1 de Exaustão a cada descanso curto.",
   },
   {
@@ -1087,6 +1116,7 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "patrulheiro",
     nivel: 14,
     nome: "Véu da Natureza",
+    acao: "bonus",
     descricao: "Ação bônus: fica Invisível até o fim do próximo turno. Usos = mod. de Sabedoria (mín. 1), recupera no descanso longo.",
   },
   {
