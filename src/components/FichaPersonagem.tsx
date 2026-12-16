@@ -29,7 +29,7 @@ import { CampoTexto } from "@/components/CampoTexto";
 import { BotaoRemover } from "@/components/BotaoRemover";
 import { AtaquesPersonagem } from "@/components/AtaquesPersonagem";
 import { CompanheirosDaFicha } from "@/components/CompanheirosDaFicha";
-import { normalizarAtaques, textoEfetivoDeAtaques } from "@/lib/ataquesFicha";
+import { normalizarAtaques } from "@/lib/ataquesFicha";
 import { FichaCompleta } from "@/components/FichaCompleta";
 import { FichaClasse } from "@/components/FichaClasse";
 import { MagiasPersonagem } from "@/components/MagiasPersonagem";
@@ -118,7 +118,6 @@ export function FichaPersonagem({
     <>
         {p.is_npc ? null : (
           <AtaquesPersonagem
-            textoEfetivo={textoEfetivoDeAtaques(p)}
             textoLivre={p.ataque ?? ""}
             ataques={normalizarAtaques(p.ataques)}
             atributos={p.atributos}

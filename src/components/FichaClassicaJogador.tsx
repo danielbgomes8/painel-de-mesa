@@ -23,6 +23,7 @@ import {
 } from "@/lib/regras";
 import { CampoNumero } from "@/components/CampoNumero";
 import { SecaoRecolhivel } from "@/components/SecaoRecolhivel";
+import { EtiquetaAcao } from "@/components/EtiquetaAcao";
 import { SubirDeNivel } from "@/components/SubirDeNivel";
 
 const ATRIBUTOS: { chave: Atributo; sigla: string; nome: string }[] = [
@@ -216,7 +217,10 @@ export function FichaClassicaJogador({
               ) : (
                 novas.map((h) => (
                   <div key={h.nome} className="fc-habilidade">
-                    <h5>{h.nome}</h5>
+                    <h5>
+                      {h.nome}
+                      <EtiquetaAcao acao={h.acao} />
+                    </h5>
                     <p>{h.descricao}</p>
                   </div>
                 ))

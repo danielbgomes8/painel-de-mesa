@@ -1659,6 +1659,46 @@ body:has(.desfazerbarra) .proximoturno {
 .fc-itemhead .rm {
   margin-left: auto;
 }
+/* ---------- etiqueta de ação / bônus / reação (EtiquetaAcao.tsx) ----------
+   A mesma pílula no ataque, na magia e na habilidade de classe: no meio do turno a
+   pessoa procura pela COR, não pela palavra. Só leitura — não é alvo de toque. */
+.acaotag {
+  display: inline-block;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 1px 7px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.acaotag-acao {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.acaotag-bonus {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+}
+.acaotag-reacao {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.acaotag-livre {
+  color: var(--dim);
+}
+/* Pílula abrindo a linha (lista de ataques): todas na mesma coluna da esquerda. */
+.acaotag-inicio {
+  margin-left: 0;
+  margin-right: 6px;
+}
+
 .fc-tag {
   font-size: 10.5px;
   letter-spacing: 0.04em;

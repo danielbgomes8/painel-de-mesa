@@ -12,7 +12,7 @@ import {
 import type { AtaqueFicha, Atributos } from "./tipos";
 
 const atributos: Atributos = { for: 18, des: 14, con: 12, int: 8, sab: 10, car: 16 };
-const espada: AtaqueFicha = { nome: "Espada longa", atributo: "for", proficiente: true, bonusAcerto: 0, dado: "1d8", bonusDano: 0, tipo: "cortante" };
+const espada: AtaqueFicha = { nome: "Espada longa", atributo: "for", proficiente: true, bonusAcerto: 0, dado: "1d8", bonusDano: 0, tipo: "cortante", acao: "acao" };
 
 describe("cálculo do ataque", () => {
   it("acerto = modificador + proficiência; dano = dado + modificador", () => {
@@ -76,6 +76,28 @@ describe("texto compatível com o rolador da iniciativa", () => {
     const base = { ataques: [espada], classes: [{ nivel: 5 }], is_npc: false };
     expect(textoEfetivoDeAtaques({ ...base, atributos })).toContain("+7, 1d8+4");
     expect(textoEfetivoDeAtaques({ ...base, atributos: { ...atributos, for: 20 } })).toContain("+8, 1d8+5");
+  });
+});
+
+describe("etiqueta de ação no ataque", () => {
+  it("ficha antiga (sem a chave no JSON) não ganha etiqueta nenhuma", () => {
+    expect(normalizarAtaque({ nome: "Espada", dado: "1d8" }).acao).toBe("");
+    expect(normalizarAtaque({ nome: "Espada", acao: "movimento" }).acao).toBe("");
+    expect(normalizarAtaque({ nome: "Espada", acao: "bonus" }).acao).toBe("bonus");
+  });
+
+  // O painel de rolagem da iniciativa lê este texto: com a etiqueta dentro, o botão
+  // sairia "🎲 [bônus] Impor as Mãos" — e "[bônus]" ainda viraria parte do nome.
+  it("o texto efetivo sai sem as etiquetas do campo livre", () => {
+    expect(
+      textoEfetivoDeAtaques({
+        ataques: [],
+        ataque: "[bônus] Impor as Mãos: cura 5 PV\n[reação] Aparar: −1d10\nAzagaia: +7, 1d6+5 perfurante",
+        atributos,
+        classes: [{ nivel: 3 }],
+        is_npc: false,
+      }),
+    ).toBe("Impor as Mãos: cura 5 PV\nAparar: −1d10\nAzagaia: +7, 1d6+5 perfurante");
   });
 });
 

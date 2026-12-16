@@ -1,3 +1,5 @@
+import type { Acao } from "./acoes";
+
 /** Tipos do domínio. Os nomes das colunas seguem o banco (snake_case) de
  *  propósito — o que vem do Supabase entra direto, sem tradução no meio. */
 
@@ -98,6 +100,10 @@ export type AtaqueFicha = {
   dado: string;
   bonusDano: number;
   tipo: string;
+  /** O que custa no turno: ação, ação bônus, reação ou nada ("livre"); "" = não foi dito
+   *  (ver `lib/acoes.ts`). Mora DENTRO do JSON de `ataques`, então não precisou de
+   *  migration — ficha antiga só não tem a chave e cai no "". */
+  acao: Acao | "";
 };
 
 export type Atributo = "for" | "des" | "con" | "int" | "sab" | "car";

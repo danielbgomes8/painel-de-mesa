@@ -16,6 +16,7 @@ import { bonusProficiencia, espacosDeMagia, nivelTotal, PREFIXO_ESPACO_MAGIA } f
 import { CampoNumero } from "@/components/CampoNumero";
 import { BotaoRemover } from "@/components/BotaoRemover";
 import { SecaoRecolhivel } from "@/components/SecaoRecolhivel";
+import { EtiquetaAcao } from "@/components/EtiquetaAcao";
 
 const ATRIBUTOS: { chave: Atributo; nome: string }[] = [
   { chave: "for", nome: "Força" },
@@ -258,6 +259,8 @@ export function FichaClasse({
                 <div className="fc-itemhead">
                   <span className="fc-tag">Nv. {h.nivel}</span>
                   <h5>{h.nome}</h5>
+                  {/* Só aparece onde a descrição conferida declara o custo (ver classesSrd). */}
+                  <EtiquetaAcao acao={h.acao} />
                   {editavel && h.sugestaoModificador && (
                     <button
                       type="button"

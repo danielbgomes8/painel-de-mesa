@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { modificador, separarAtaques } from "@/lib/regras";
 import { ataqueNovo, calcularAtaque, dadoValido, MAX_ATAQUES } from "@/lib/ataquesFicha";
+import { ACOES, lerEtiquetaDeAcao, NOME_ACAO, type Acao } from "@/lib/acoes";
+import { EtiquetaAcao } from "@/components/EtiquetaAcao";
 import type { AtaqueFicha, Atributo, Atributos } from "@/lib/tipos";
 import { BotaoRemover } from "@/components/BotaoRemover";
 import { CampoNumero } from "@/components/CampoNumero";
@@ -33,9 +35,13 @@ function comSinal(n: number): string {
  *     proficiência, o dado e os bônus extras, e o app tira acerto e dano dos atributos e
  *     do nível — subiu a Força, muda sozinho (contas em `lib/ataquesFicha.ts`);
  *   - **texto livre** (`ataque`, migration 0008, uma linha por ataque): pra o que não
- *     cabe na conta (magia de ataque, ataque especial). Ficha antiga só tem este. */
+ *     cabe na conta (magia de ataque, ataque especial). Ficha antiga só tem este.
+ *
+ *  Cada linha mostra a **etiqueta de ação** (ação / bônus / reação / livre): no calculado
+ *  ela vem do seletor; no texto livre, de um `[bônus]` no começo da linha. A lista é
+ *  montada aqui a partir das duas fontes, e não mais do texto pronto — a pílula precisa da
+ *  peça separada do texto pra não virar "🎲 [bônus] Impor as Mãos" no painel de rolagem. */
 export function AtaquesPersonagem({
-  textoEfetivo,
   textoLivre,
   ataques,
   atributos,
@@ -44,8 +50,8 @@ export function AtaquesPersonagem({
   onSalvarTexto,
   onSalvarAtaques,
 }: {
-  /** O que a lista mostra: os calculados e depois o texto livre (`textoEfetivoDeAtaques`). */
-  textoEfetivo: string;
+  /** O campo livre CRU, com as etiquetas `[bônus]` ainda dentro (quem as tira pro painel
+   *  de rolagem é `textoEfetivoDeAtaques`). */
   textoLivre: string;
   ataques: AtaqueFicha[];
   atributos: Atributos;
@@ -55,7 +61,27 @@ export function AtaquesPersonagem({
   onSalvarAtaques: (ataques: AtaqueFicha[]) => void;
 }) {
   const [editando, setEditando] = useState(false);
-  const linhas = separarAtaques(textoEfetivo);
+
+  // A lista que se lê no turno: os calculados primeiro (mesma ordem e mesmo texto de
+  // `textoDosAtaques`), depois as linhas do campo livre, cada uma já sem a etiqueta.
+  const linhas: { acao: Acao | "" | null; nome: string | null; detalhe: string }[] = [
+    ...ataques.map((a) => {
+      const { acerto, dano } = calcularAtaque(a, atributos, nivel);
+      return {
+        acao: a.acao,
+        nome: a.nome.trim() || "Ataque",
+        detalhe: `${comSinal(acerto)}${dano ? `, ${dano}` : ""}`,
+      };
+    }),
+    ...textoLivre
+      .split("\n")
+      .map((bruta) => {
+        const { acao, resto } = lerEtiquetaDeAcao(bruta);
+        const [linha] = separarAtaques(resto);
+        return linha ? { acao, nome: linha.nome, detalhe: linha.detalhe } : null;
+      })
+      .filter((l) => l !== null),
+  ];
 
   function alterar(i: number, mudanca: Partial<AtaqueFicha>) {
     onSalvarAtaques(ataques.map((a, idx) => (idx === i ? { ...a, ...mudanca } : a)));
@@ -78,6 +104,22 @@ export function AtaquesPersonagem({
           return (
             <div key={i} className="atq-card">
               <CampoTexto valor={a.nome} maxLength={60} placeholder="nome (ex.: Espada longa)" onCommit={(t) => alterar(i, { nome: t })} />
+              <div className="atq-linha">
+                <label className="atq-campo">
+                  custa no turno
+                  <select
+                    value={a.acao}
+                    onChange={(e) => alterar(i, { acao: e.target.value as Acao | "" })}
+                  >
+                    <option value="">não dizer</option>
+                    {ACOES.map((x) => (
+                      <option key={x} value={x}>
+                        {NOME_ACAO[x]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
               <div className="atq-linha">
                 <select
                   aria-label={`atributo de ${a.nome || "ataque"}`}
@@ -149,7 +191,9 @@ export function AtaquesPersonagem({
           <CampoTextoAdiado
             valor={textoLivre}
             maxLength={600}
-            placeholder={"o que não cabe na conta, uma linha por ataque, ex.:\nRaio de Fogo: +7, 2d10 fogo"}
+            placeholder={
+              "o que não cabe na conta, uma linha por ataque, ex.:\nRaio de Fogo: +7, 2d10 fogo\n\npra marcar o que custa o quê, comece a linha com [ação], [bônus], [reação] ou [livre]"
+            }
             onSalvar={onSalvarTexto}
           />
         </div>
@@ -178,6 +222,9 @@ export function AtaquesPersonagem({
       <ul className="ataquelista">
         {linhas.map((linha, i) => (
           <li key={i}>
+            {/* A pílula abre a linha: com todas na mesma coluna, o olho acha "bônus"
+             *  varrendo a borda esquerda, sem ler os nomes. */}
+            <EtiquetaAcao acao={linha.acao} className="acaotag-inicio" />
             {linha.nome && <b>{linha.nome}</b>}
             {linha.detalhe}
           </li>

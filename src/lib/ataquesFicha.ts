@@ -8,6 +8,7 @@
  * 1d8+4 cortante"), e é esse texto que o painel de rolagem da iniciativa lê — por isso o
  * `RolarAtaques` e o `lerAtaquesRolaveis` não mudaram.
  */
+import { normalizarAcao, semEtiquetasDeAcao } from "./acoes";
 import { bonusProficiencia, modificador } from "./regras";
 import type { AtaqueFicha, Atributo, Atributos } from "./tipos";
 
@@ -41,6 +42,7 @@ export function normalizarAtaque(v: unknown): AtaqueFicha {
     dado: dadoValido(dado) ? dado : "",
     bonusDano: inteiro(o.bonusDano),
     tipo: texto(o.tipo, 30),
+    acao: normalizarAcao(o.acao),
   };
 }
 
@@ -49,7 +51,7 @@ export function normalizarAtaques(v: unknown): AtaqueFicha[] {
 }
 
 export function ataqueNovo(): AtaqueFicha {
-  return { nome: "", atributo: "for", proficiente: true, bonusAcerto: 0, dado: "1d8", bonusDano: 0, tipo: "" };
+  return { nome: "", atributo: "for", proficiente: true, bonusAcerto: 0, dado: "1d8", bonusDano: 0, tipo: "", acao: "acao" };
 }
 
 function comSinal(n: number): string {
@@ -87,7 +89,11 @@ export function textoDosAtaques(ataques: AtaqueFicha[], atributos: Atributos, ni
 }
 
 /** Tudo que a ficha tem de ataque, em texto: os calculados primeiro e, depois, o que já
- *  estava no campo livre (ficha antiga continua mostrando e rolando o que tinha). */
+ *  estava no campo livre (ficha antiga continua mostrando e rolando o que tinha).
+ *
+ *  As etiquetas de ação do texto livre (`[bônus] Impor as Mãos: ...`) saem AQUI: este é o
+ *  texto que o painel de rolagem lê, e com a etiqueta dentro o botão sairia
+ *  "🎲 [bônus] Impor as Mãos". Quem desenha a pílula é a ficha, que lê o campo livre cru. */
 export function textoEfetivoDeAtaques(p: {
   ataques?: AtaqueFicha[];
   ataque?: string;
@@ -95,7 +101,7 @@ export function textoEfetivoDeAtaques(p: {
   classes: { nivel: number }[];
   is_npc: boolean;
 }): string {
-  const livre = p.ataque ?? "";
+  const livre = semEtiquetasDeAcao(p.ataque ?? "");
   if (p.is_npc) return livre;
   const classes = Array.isArray(p.classes) ? p.classes : [];
   const nivel = classes.reduce((s, c) => s + (Number.isFinite(c.nivel) ? c.nivel : 0), 0);
