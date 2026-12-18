@@ -32,6 +32,7 @@ import {
   type ModoNevoa,
   type TamanhoPincel,
 } from "@/lib/cenas";
+import { regiaoDoGrupo } from "@/lib/enquadreDoGrupo";
 import { CartaoDoPeao } from "@/components/CartaoDoPeao";
 import { CenaMapa, type CenaMapaApi, type Ferramenta } from "@/components/CenaMapa";
 import { IconeMapa } from "@/components/IconesMapa";
@@ -179,10 +180,6 @@ export function VisorDaMesa({
   const seguindoMestre = !controle && vistaLigada;
   const canalVista = useVistaMestre(cena, controle ? "controle" : seguindoMestre ? "espectador" : null);
   const { enviarRegiao, enviarFoco } = canalVista;
-  // Sem nada do Mestre ainda (ele não abriu o controle), a câmera da mesa.
-  const vistaGuiada = seguindoMestre
-    ? (canalVista.recebida?.regiao ?? cena.camera ?? { x: 0, y: 0, w: cena.largura, h: cena.altura })
-    : null;
   const [seguirVez, setSeguirVez] = useState(true);
   /** O peão que tocaram no HUD, e em que turno (o "seguir a vez" passa por cima no turno seguinte). */
   const [escolhido, setEscolhido] = useState<{ id: string | null; turno: string } | null>(null);
@@ -217,6 +214,21 @@ export function VisorDaMesa({
       }),
     [banco.pecas, cena, sala.personagens, sala.combate, meuSlug],
   );
+  // Sem ninguém conduzindo a câmera, o TELÃO enquadra onde o grupo está em vez
+  // do mapa inteiro: mapa em pé numa TV deitada deixava quase metade da largura
+  // em preto e os peões do tamanho de um grão de arroz (ver lib/enquadreDoGrupo.ts).
+  // Só no telão — no celular de quem joga nada muda.
+  // A janela já vem encaixada numa grade grossa (ver lib/enquadreDoGrupo.ts):
+  // andar por perto devolve a MESMA, então a câmera não desliza a cada passo e
+  // não é preciso guardar estado nenhum aqui.
+  const enquadreDoGrupo = useMemo(() => (telao ? regiaoDoGrupo(pecas, cena) : null), [telao, pecas, cena]);
+
+  // Sem nada do Mestre ainda (ele não abriu o controle), a câmera da mesa; sem
+  // ela, o grupo; sem peão de jogador no mapa, o mapa inteiro, como era antes.
+  const vistaGuiada = seguindoMestre
+    ? (canalVista.recebida?.regiao ?? cena.camera ?? enquadreDoGrupo ?? { x: 0, y: 0, w: cena.largura, h: cena.altura })
+    : null;
+
   const itens: ItemDoFoco[] = itensDoFoco(pecas, (id) => {
     const slug = banco.pecas.find((p) => p.id === id)?.slug;
     return slug ? (sala.personagens.find((f) => f.slug === slug) ?? null) : null;
