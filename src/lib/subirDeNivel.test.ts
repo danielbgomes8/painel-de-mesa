@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DADO_DE_VIDA,
+  etiquetaComNivelNovo,
   ganhaAumentoDeAtributo,
   pvDoNivel,
   subirDeNivel,
@@ -33,6 +34,7 @@ function estado(extra: Partial<EstadoSubida> = {}): EstadoSubida {
     hd_die: "d8",
     resources: [],
     ficha_secoes: [],
+    cls: "",
     ...extra,
   };
 }
@@ -352,5 +354,56 @@ describe("contadores da classe", () => {
     const r = ok(subirDeNivel(estado({ classes: [classe("clerigo", 5), classe("paladino", 3)], resources: [rec("Canalizar Divindade", 2, 2)] }), { ...fixo, indiceClasse: 0 }));
     expect(r.avisos.join("\n")).toContain("Canalizar Divindade");
     expect(r.patch.resources).toBeUndefined();
+  });
+});
+
+describe("etiqueta do cartão (o nível escrito à mão)", () => {
+  it("troca só o número da classe que subiu e deixa a espécie em paz", () => {
+    expect(etiquetaComNivelNovo("Monge 1 · Tabaxi", "monge", 2)).toBe("Monge 2 · Tabaxi");
+    expect(etiquetaComNivelNovo("Bruxo 1 · Drow", "bruxo", 2)).toBe("Bruxo 2 · Drow");
+  });
+
+  it("acha o nome da classe com acento, como a mesa escreve", () => {
+    expect(etiquetaComNivelNovo("Bárbaro 2 · Elfo Silvestre", "barbaro", 3)).toBe("Bárbaro 3 · Elfo Silvestre");
+    expect(etiquetaComNivelNovo("Clérigo 1 · Anão", "clerigo", 2)).toBe("Clérigo 2 · Anão");
+    // Quem escreveu sem acento também é achado.
+    expect(etiquetaComNivelNovo("Barbaro 2 · Elfo Silvestre", "barbaro", 3)).toBe("Barbaro 3 · Elfo Silvestre");
+  });
+
+  it("num multiclasse mexe só na classe que subiu, e não perde a subclasse", () => {
+    const cls = "Monge 5 (Kensei) · Guerreiro 2";
+    expect(etiquetaComNivelNovo(cls, "guerreiro", 3)).toBe("Monge 5 (Kensei) · Guerreiro 3");
+    expect(etiquetaComNivelNovo(cls, "monge", 6)).toBe("Monge 6 (Kensei) · Guerreiro 2");
+  });
+
+  it("passa de um dígito pra dois sem comer o resto do texto", () => {
+    expect(etiquetaComNivelNovo("Druida 9 · Círculo da Lua", "druida", 10)).toBe("Druida 10 · Círculo da Lua");
+    expect(etiquetaComNivelNovo("Mago 10 · Alto Elfo", "mago", 11)).toBe("Mago 11 · Alto Elfo");
+  });
+
+  it("não mexe quando não dá pra ter certeza — devolve null, e null é não gravar nada", () => {
+    // A etiqueta não cita essa classe.
+    expect(etiquetaComNivelNovo("Monge 1 · Tabaxi", "ladino", 2)).toBe(null);
+    // Cita a classe, mas sem número nenhum depois.
+    expect(etiquetaComNivelNovo("Monge do Punho Sombrio · Tabaxi", "monge", 2)).toBe(null);
+    // Etiqueta vazia (NPC, ficha pela metade).
+    expect(etiquetaComNivelNovo("", "monge", 2)).toBe(null);
+    // O número já está certo: nada a gravar.
+    expect(etiquetaComNivelNovo("Monge 2 · Tabaxi", "monge", 2)).toBe(null);
+    // O nome da classe aparece duas vezes: ambíguo, melhor não adivinhar.
+    expect(etiquetaComNivelNovo("Monge 1 · treinou com um Monge 4", "monge", 2)).toBe(null);
+    // Palavra que só COMEÇA com o nome da classe não vale.
+    expect(etiquetaComNivelNovo("Mongenauta 1 · Tabaxi", "monge", 2)).toBe(null);
+  });
+
+  it("subir de nível grava a etiqueta junto e conta isso na confirmação", () => {
+    const r = ok(subirDeNivel(estado({ cls: "Paladino 1 · Aasimar", classes: [classe("paladino", 1, "meio")] }), fixo));
+    expect(r.patch.cls).toBe("Paladino 2 · Aasimar");
+    expect(r.linhas.some((l) => l.includes("Paladino 2 · Aasimar"))).toBe(true);
+  });
+
+  it("etiqueta que não dá pra acertar não entra no patch (só as colunas que mudaram)", () => {
+    const r = ok(subirDeNivel(estado({ cls: "o justiceiro de Aasimar" }), fixo));
+    expect("cls" in r.patch).toBe(false);
   });
 });

@@ -65,7 +65,7 @@ export type PedidoSubida = {
 
 export type EstadoSubida = Pick<
   Personagem,
-  "name" | "classes" | "atributos" | "hp" | "hp_max" | "hd_max" | "hd_cur" | "hd_die" | "resources" | "ficha_secoes"
+  "name" | "cls" | "classes" | "atributos" | "hp" | "hp_max" | "hd_max" | "hd_cur" | "hd_die" | "resources" | "ficha_secoes"
 >;
 
 export type ResultadoSubida =
@@ -193,6 +193,36 @@ export const RECURSOS_DE_CLASSE: Partial<Record<ClasseBase, RegraRecurso[]>> = {
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+/** Tira o acento SEM mudar o tamanho do texto (cada letra acentuada vira a letra de base, uma por
+ *  uma). O `semAcento` acima usa NFD e deixa o acento sobrando como caractere separado, o que
+ *  desloca as posições — e aqui a gente precisa achar um número na posição exata do texto original. */
+const semAcentoMesmoTamanho = (s: string) =>
+  s.replace(/[\u00c0-\u024f]/g, (c) => c.normalize("NFD")[0]).toLowerCase();
+
+/**
+ * A etiqueta do personagem (`cls`) é texto livre escrito à mão ("Monge 1 · Tabaxi") e guarda uma
+ * SEGUNDA cópia do nível. O cartão de combate, o Portão e o telão mostram ela — não as classes da
+ * ficha —, e até 18/12/2026 subir de nível não mexia nela: ficava velha pra sempre, e a mesa viu
+ * "Monge 1 · Tabaxi" em quem já estava no nível 2.
+ *
+ * Aqui trocamos SÓ o número que vem logo depois do nome da classe que subiu, deixando o resto do
+ * texto como está (espécie, subclasse entre parênteses, a outra classe de um multiclasse). Devolve
+ * `null` quando não há o que fazer — a etiqueta não cita essa classe seguida de número, cita mais de
+ * uma vez, ou o número já está certo. **Null é "não gravar nada"**: melhor deixar a etiqueta como a
+ * pessoa escreveu do que chutar onde o número entra.
+ */
+export function etiquetaComNivelNovo(cls: string, classe: ClasseBase, nivelNovo: number): string | null {
+  const nome = semAcentoMesmoTamanho(NOME_CLASSE[classe]);
+  const texto = semAcentoMesmoTamanho(cls);
+  const achados = [...texto.matchAll(new RegExp(`(?<!\\p{L})${nome}(?!\\p{L})\\s*(\\d+)`, "gu"))];
+  if (achados.length !== 1) return null;
+  const achado = achados[0];
+  const numero = achado[1];
+  if (numero === String(nivelNovo)) return null;
+  const inicio = (achado.index ?? 0) + achado[0].length - numero.length;
+  return cls.slice(0, inicio) + nivelNovo + cls.slice(inicio + numero.length);
+}
+
 export function maximoDoRecurso(regra: RegraRecurso, nivelDaClasse: number): number {
   if (nivelDaClasse < regra.inicio) return 0;
   if (regra.porNivel) return regra.porNivel * nivelDaClasse;
@@ -292,6 +322,14 @@ export function subirDeNivel(p: EstadoSubida, pedido: PedidoSubida, habilidadesN
   linhas.unshift(
     `Nível ${totalDepois}: ${NOME_CLASSE[classe.classe]} ${novoNivelDaClasse}${p.classes.length > 1 ? ` (de ${p.classes.length} classes)` : ""}`,
   );
+
+  // Etiqueta do cartão: o nível aparece duas vezes na ficha (aqui em texto livre), e a cópia escrita
+  // à mão é a que o cartão, o Portão e o telão mostram. Sem isso ela fica velha pra sempre.
+  const etiqueta = etiquetaComNivelNovo(p.cls, classe.classe, novoNivelDaClasse);
+  if (etiqueta !== null) {
+    patch.cls = etiqueta;
+    linhas.push(`Etiqueta do cartão: “${etiqueta}”`);
+  }
 
   // PV: o do nível novo (com a Constituição nova) e, se a Constituição subiu de modificador, o
   // retroativo de todos os níveis de antes (regra: +1 PV por nível por ponto de modificador).
