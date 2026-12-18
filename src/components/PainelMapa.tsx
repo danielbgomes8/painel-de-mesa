@@ -32,7 +32,7 @@ import {
   type ModoNevoa,
   type TamanhoPincel,
 } from "@/lib/cenas";
-import { regiaoDoGrupo } from "@/lib/enquadreDoGrupo";
+import { regiaoDoGrupo, vistaConduzida } from "@/lib/enquadreDoGrupo";
 import { CartaoDoPeao } from "@/components/CartaoDoPeao";
 import { CenaMapa, type CenaMapaApi, type Ferramenta } from "@/components/CenaMapa";
 import { IconeMapa } from "@/components/IconesMapa";
@@ -223,10 +223,13 @@ export function VisorDaMesa({
   // não é preciso guardar estado nenhum aqui.
   const enquadreDoGrupo = useMemo(() => (telao ? regiaoDoGrupo(pecas, cena) : null), [telao, pecas, cena]);
 
-  // Sem nada do Mestre ainda (ele não abriu o controle), a câmera da mesa; sem
-  // ela, o grupo; sem peão de jogador no mapa, o mapa inteiro, como era antes.
+  // A ordem: o Mestre conduzindo de verdade (ver `vistaConduzida` — mapa inteiro
+  // NÃO conta, senão o telão copia o enquadre do celular em pé), depois a câmera
+  // salva da cena, depois o grupo e, por fim, o mapa inteiro, como era antes.
   const vistaGuiada = seguindoMestre
-    ? (canalVista.recebida?.regiao ?? cena.camera ?? enquadreDoGrupo ?? { x: 0, y: 0, w: cena.largura, h: cena.altura })
+    ? (vistaConduzida(canalVista.recebida?.regiao, cena) ??
+      vistaConduzida(cena.camera, cena) ??
+      enquadreDoGrupo ?? { x: 0, y: 0, w: cena.largura, h: cena.altura })
     : null;
 
   const itens: ItemDoFoco[] = itensDoFoco(pecas, (id) => {
@@ -287,6 +290,7 @@ export function VisorDaMesa({
       regras={nevoa.regras}
       mestre={false}
       seguirCamera
+      encherTela={telao}
       vistaGuiada={vistaGuiada}
       aoMudarVista={controle ? enviarRegiao : undefined}
       pings={ping.pings}

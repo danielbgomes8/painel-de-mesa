@@ -27,6 +27,7 @@ import {
   type TamanhoPincel,
   type Vista,
 } from "@/lib/cenas";
+import { ajustarAoFormatoDaTela } from "@/lib/enquadreDoGrupo";
 import {
   desenharCena,
   desenharNevoa,
@@ -128,6 +129,8 @@ type Props = {
   interativo?: boolean;
   /** Acompanha a câmera que o Mestre definiu (mesa); o Mestre navega livre. */
   seguirCamera?: boolean;
+  /** Telão: encher a tela mesmo que isso corte um pedaço (ver `ajustarAoFormatoDaTela`). */
+  encherTela?: boolean;
   /** Vista Mestre ligada: o mapa desliza pra este pedaço sempre que ele muda
    *  (e se ajusta ao tamanho da tela). Voltando a null, volta à vista que o
    *  aparelho tinha antes de ligar. */
@@ -232,6 +235,7 @@ export function CenaMapa({
   mestre,
   interativo = true,
   seguirCamera = false,
+  encherTela = false,
   vistaGuiada = null,
   aoMudarVista,
   ferramenta = "mover",
@@ -345,9 +349,9 @@ export function CenaMapa({
     telaB: { x: number; y: number };
   } | null>(null);
 
-  const propsRef = useRef({ cena, mestre, interativo, seguirCamera, vistaGuiada, aoMudarVista, ferramenta, modoNevoa, pincel, aoPintar, pings, aoPingar, modoRegua, corRegua, reguas, aoMedir, modeloArea, areas, aoAreaar, paredes, modoParede, aoCriarParedes, aoApagarParede, marcas, armadilhas, modoMarca, corMarca, aoCriarTraco, aoEscolherNota, aoApagarMarca, marcaSelecionada, aoSelecionarMarca, aoTransformarMarca, aoAlternarPorta, aoSelecionarPorta, portaSelecionada, verVisaoDosInimigos, visaoPronta, aoExplorar, aoEscolherPonto, aoAlinharGrade, pecas, aoMoverPeca, aoTocarPeca, aoAbrirPeca });
+  const propsRef = useRef({ cena, mestre, interativo, seguirCamera, encherTela, vistaGuiada, aoMudarVista, ferramenta, modoNevoa, pincel, aoPintar, pings, aoPingar, modoRegua, corRegua, reguas, aoMedir, modeloArea, areas, aoAreaar, paredes, modoParede, aoCriarParedes, aoApagarParede, marcas, armadilhas, modoMarca, corMarca, aoCriarTraco, aoEscolherNota, aoApagarMarca, marcaSelecionada, aoSelecionarMarca, aoTransformarMarca, aoAlternarPorta, aoSelecionarPorta, portaSelecionada, verVisaoDosInimigos, visaoPronta, aoExplorar, aoEscolherPonto, aoAlinharGrade, pecas, aoMoverPeca, aoTocarPeca, aoAbrirPeca });
   useEffect(() => {
-    propsRef.current = { cena, mestre, interativo, seguirCamera, vistaGuiada, aoMudarVista, ferramenta, modoNevoa, pincel, aoPintar, pings, aoPingar, modoRegua, corRegua, reguas, aoMedir, modeloArea, areas, aoAreaar, paredes, modoParede, aoCriarParedes, aoApagarParede, marcas, armadilhas, modoMarca, corMarca, aoCriarTraco, aoEscolherNota, aoApagarMarca, marcaSelecionada, aoSelecionarMarca, aoTransformarMarca, aoAlternarPorta, aoSelecionarPorta, portaSelecionada, verVisaoDosInimigos, visaoPronta, aoExplorar, aoEscolherPonto, aoAlinharGrade, pecas, aoMoverPeca, aoTocarPeca, aoAbrirPeca };
+    propsRef.current = { cena, mestre, interativo, seguirCamera, encherTela, vistaGuiada, aoMudarVista, ferramenta, modoNevoa, pincel, aoPintar, pings, aoPingar, modoRegua, corRegua, reguas, aoMedir, modeloArea, areas, aoAreaar, paredes, modoParede, aoCriarParedes, aoApagarParede, marcas, armadilhas, modoMarca, corMarca, aoCriarTraco, aoEscolherNota, aoApagarMarca, marcaSelecionada, aoSelecionarMarca, aoTransformarMarca, aoAlternarPorta, aoSelecionarPorta, portaSelecionada, verVisaoDosInimigos, visaoPronta, aoExplorar, aoEscolherPonto, aoAlinharGrade, pecas, aoMoverPeca, aoTocarPeca, aoAbrirPeca };
   });
 
   // Resultado da última tentativa de carregar; vale só pra URL e tentativa a
@@ -541,7 +545,7 @@ export function CenaMapa({
     const p = propsRef.current;
     if (w === 0 || h === 0 || p.cena.largura <= 0) return;
     const regiao = p.vistaGuiada || (p.seguirCamera && p.cena.camera) || { x: 0, y: 0, w: p.cena.largura, h: p.cena.altura };
-    vistaRef.current = enquadrar(regiao, w, h);
+    vistaRef.current = enquadrar(ajustarAoFormatoDaTela(regiao, w, h, p.cena, p.encherTela), w, h);
     tocouRef.current = false;
     pedirQuadro();
   }, [pedirQuadro]);
@@ -630,7 +634,7 @@ export function CenaMapa({
       if (w === 0 || p.cena.largura <= 0) return;
       // Vista nova do Mestre: redimensionar volta a enquadrá-la, até quem olha dar zoom por conta própria.
       tocouRef.current = false;
-      deslizarPara(limitarVista(enquadrar(guiada, w, h), p.cena, w, h));
+      deslizarPara(limitarVista(enquadrar(ajustarAoFormatoDaTela(guiada, w, h, p.cena, p.encherTela), w, h), p.cena, w, h));
       return;
     }
     const propria = vistaPropriaRef.current;

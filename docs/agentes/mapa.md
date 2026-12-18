@@ -463,7 +463,8 @@ com **14px**. A tela cheia só deixou tudo maior — não muda proporção.
 Agora, **só no telão**, a vista de partida é a janela onde o grupo está (`regiaoDoGrupo`, em
 `lib/enquadreDoGrupo.ts`, 9 testes). Na mesma medida: mapa cobrindo **100%** da largura e peão de **44px**.
 A ordem de precedência em `VisorDaMesa` virou: o que o Mestre está transmitindo → a `camera` salva da cena
-→ **o grupo** → o mapa inteiro (como era). Quem joga, no celular, não mudou.
+→ **o grupo** → o mapa inteiro (como era). **Corrigida no mesmo dia** — ver a seção seguinte: "o Mestre
+transmitindo" só conta quando ele está olhando um pedaço do mapa. Quem joga, no celular, não mudou.
 
 - **Só peão de jogador entra na conta** (`observa && !oculto`). Inimigo fica de fora **de propósito**: a
   câmera indo na direção de um inimigo que a mesa não deveria ver entrega onde ele está. Não dá pra
@@ -486,3 +487,33 @@ A ordem de precedência em `VisorDaMesa` virou: o que o Mestre está transmitind
 - Conferido na tela com um mapa 1213×1500 de teste: grupo no meio → tela 100% de mapa; grupo encostado na
   borda → sobra preto só do lado onde o mapa acaba mesmo; inimigo oculto no canto oposto **não** puxou a
   câmera.
+
+## O telão enchendo a tela de verdade (18/12/2026, mesmo dia, sem migration)
+
+A seção acima não bastou. O Daniel voltou dizendo "continua igual sem expandir pros lados", e a causa era
+outra, maior: **o celular do Mestre transmite o tempo todo** enquanto ele está em "Jogar" com a cena na
+mesa (`transmitindo`, em `PainelMapa.tsx`), e ao entrar a tela dele enquadra o mapa inteiro
+(`mapaRef.current?.aproximar(1)`). O telão obedecia isso antes de qualquer outra coisa — então o enquadre
+do grupo **nunca chegava a valer durante o jogo**, que é justamente quando importa.
+
+Reproduzido lado a lado, no mesmo navegador: celular 390×844 em "Jogar" + telão 1280×800. O telão virou um
+retângulo pequeno de mapa com preto em volta **inteira** — pior que faixa só dos lados, porque a janela que
+chega do celular é mais alta que o mapa.
+
+Duas correções, as duas puras e testadas em `enquadreDoGrupo.test.ts` (21 testes):
+
+1. **`vistaConduzida`** — mapa inteiro não é condução, é repouso. Vista que chega cobrindo ≥85% do mapa nos
+   dois lados vira `null`, e o telão cai no enquadre do grupo. Assim que o Mestre aproxima de alguma coisa,
+   a vista dele volta a mandar, como sempre mandou. Vale também pra `cena.camera`.
+2. **`ajustarAoFormatoDaTela`** — a janela ganha o formato da tela antes de ser enquadrada. Primeiro
+   ESTICA (nunca encolhe, não sai do mapa): quem olha continua vendo tudo, e o preto vira mapa. Com
+   `encherTela` (só o telão, prop nova de `CenaMapa`), se esticar não bastou porque o mapa acabou, **corta**
+   o outro lado.
+
+**O corte não é preguiça, é aritmética**: pra encher 1180×742 com um mapa de 1213 de largura não dá pra
+mostrar mais que 763px de altura — metade da masmorra. *Mostrar tudo* e *encher a tela* não cabem juntos
+num mapa em pé numa TV deitada; o telão escolhe encher, o celular escolhe mostrar tudo (lá a faixa preta
+não incomoda e cortar seria perder conteúdo à toa).
+
+Conferido na tela nos três estados: Mestre parado → telão no grupo, tela cheia de mapa; Mestre aproximando
+→ telão segue ele e **enche**; celular do Mestre → igual a antes.
