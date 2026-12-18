@@ -107,6 +107,74 @@ export function regiaoDoGrupo(
   const regiao = dentroDoMapa({ x, y, w, h }, cena.largura, cena.altura);
 
   // Já é quase o mapa todo: aproximar não ganharia nada e ainda esconderia o resto.
-  if (regiao.w >= cena.largura * QUASE_TUDO && regiao.h >= cena.altura * QUASE_TUDO) return null;
+  if (cobreQuaseOMapa(regiao, cena)) return null;
   return regiao;
+}
+
+function cobreQuaseOMapa(r: Regiao, cena: { largura: number; altura: number }): boolean {
+  return r.w >= cena.largura * QUASE_TUDO && r.h >= cena.altura * QUASE_TUDO;
+}
+
+/**
+ * A vista que chega do Mestre (ou a `camera` salva da cena) só vale se ele
+ * estiver **conduzindo de verdade** — quer dizer, olhando um pedaço do mapa.
+ *
+ * Isto existe por causa de um defeito achado em 18/12/2026, com o telão já na
+ * mesa: o celular do Mestre transmite o tempo todo enquanto ele está em
+ * "Jogar" com o mapa na mesa, e ao entrar a tela dele enquadra o MAPA INTEIRO.
+ * O telão copiava esse enquadramento — feito pra uma tela em pé — e numa TV
+ * deitada o mapa virava um retângulo pequeno com preto em volta inteira.
+ * Reproduzido lado a lado (celular 390×844 transmitindo, telão 1280×800).
+ *
+ * Então: mapa inteiro não é condução, é o estado de repouso. Devolve `null` e
+ * quem chamou cai no enquadre do grupo. Assim que o Mestre aproxima de alguma
+ * coisa, a vista dele volta a mandar, como sempre mandou.
+ */
+export function vistaConduzida(
+  regiao: Regiao | null | undefined,
+  cena: { largura: number; altura: number },
+): Regiao | null {
+  if (!regiao) return null;
+  return cobreQuaseOMapa(regiao, cena) ? null : regiao;
+}
+
+/**
+ * Põe a região no mesmo formato da tela, pra ela não sobrar faixa preta.
+ *
+ * Primeiro ESTICA (sem encolher, sem sair do mapa): quem olha continua vendo
+ * tudo o que a região tinha, e o espaço que sobrava em preto ganha mais mapa.
+ * Com `encher`, se esticar não bastou porque o MAPA ACABOU, aí sim corta o
+ * outro lado — é o único jeito de uma tela deitada mostrar um mapa em pé sem
+ * preto, e só o telão pede isso (num celular, cortar seria perder conteúdo à
+ * toa; a faixa preta lá não incomoda ninguém).
+ *
+ * É a segunda metade do defeito de 18/12/2026. A primeira (`vistaConduzida`)
+ * resolve o Mestre parado; esta resolve o Mestre conduzindo: o celular dele é
+ * em pé, a TV é deitada, e qualquer janela em pé mostrada inteira numa tela
+ * deitada deixa faixa preta dos dois lados. Medido na Salamina: pra encher
+ * 1180x742 com um mapa de 1213 de largura, não dá pra mostrar mais que 763px
+ * de altura — ou seja, metade da masmorra. Mostrar tudo e encher a tela são
+ * coisas que não cabem juntas; o telão escolhe encher.
+ */
+export function ajustarAoFormatoDaTela(
+  regiao: Regiao,
+  larguraTela: number,
+  alturaTela: number,
+  cena: { largura: number; altura: number },
+  encher = false,
+): Regiao {
+  if (larguraTela <= 0 || alturaTela <= 0 || regiao.w <= 0 || regiao.h <= 0) return regiao;
+  const formato = larguraTela / alturaTela;
+  // O mapa pode ser menor que a região (vista do Mestre com folga): aí o limite
+  // é a própria região, senão esticar viraria encolher.
+  const limiteW = Math.max(cena.largura, regiao.w);
+  const limiteH = Math.max(cena.altura, regiao.h);
+  let w = Math.min(Math.max(regiao.w, regiao.h * formato), limiteW);
+  let h = Math.min(Math.max(regiao.h, regiao.w / formato), limiteH);
+  if (encher) {
+    // Esticar esbarrou na borda do mapa: corta o outro lado até o formato bater.
+    if (w / h < formato) h = w / formato;
+    else if (w / h > formato) w = h * formato;
+  }
+  return dentroDoMapa({ x: regiao.x + regiao.w / 2 - w / 2, y: regiao.y + regiao.h / 2 - h / 2, w, h }, limiteW, limiteH);
 }
