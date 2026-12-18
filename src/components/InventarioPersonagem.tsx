@@ -15,9 +15,10 @@ import {
   normalizarMoedas,
   pesoCarregado,
   pesoDoItem,
+  resumoEmPo,
   sintonizados,
+  textoMoedas,
   tirarQuantidade,
-  valorEmPo,
 } from "@/lib/inventario";
 import { CampoNumero } from "@/components/CampoNumero";
 import { CampoTexto } from "@/components/CampoTexto";
@@ -127,7 +128,18 @@ export function InventarioPersonagem({
   }
 
   return (
-    <SecaoRecolhivel abertoInicial={false} titulo={<h4>Inventário e moedas</h4>}>
+    <SecaoRecolhivel
+      abertoInicial={false}
+      titulo={<h4>Inventário e moedas</h4>}
+      cabecalhoExtra={
+        // O dinheiro no cabeçalho aparece mesmo com a seção fechada (igual aos
+        // espaços de magia): é o que a mesa olha o tempo todo. O cartão de
+        // Dinheiro no topo da ficha rola até aqui, que é onde se muda.
+        <span className="inv-cabeca" title={`${resumoEmPo(moedas)} no total`}>
+          💰 {textoMoedas(moedas)}
+        </span>
+      }
+    >
       <div className="inv">
         <div className="inv-moedas" role="group" aria-label="Moedas">
           {MOEDAS.map(({ id, sigla, nome: nomeMoeda }) => (
@@ -147,7 +159,7 @@ export function InventarioPersonagem({
           ))}
         </div>
         <p className="inv-resumo">
-          ≈ {String(valorEmPo(moedas)).replace(".", ",")} PO em moedas ·{" "}
+          ≈ {resumoEmPo(moedas)} em moedas ·{" "}
           <span className={aoLimite ? "inv-alerta" : undefined}>
             carga {formatarKg(carga)} de {formatarKg(capacidade)}
           </span>{" "}

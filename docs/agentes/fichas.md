@@ -333,3 +333,28 @@ O Daniel jogou de Paladino e conjurou Escudo da Fé: o app gastava o espaço e l
 ## Subir de nível sobe também os contadores da classe (19/10/2026, sem migration)
 
 Antes só os espaços de magia subiam; Fúria, Pontos de Foco etc. ficavam velhos. `RECURSOS_DE_CLASSE` (`lib/subirDeNivel.ts`) lista, por classe, o contador, o nível em que nasce e os valores da tabela do SRD 5.2 (Fúria, Canalizar Divindade, Segundo Fôlego, Pontos de Foco, Pontos de Feitiçaria, Mãos Consagradas). Sobe o máximo e o que já foi gasto continua gasto; cria o contador só no nível de origem (se a pessoa apagou depois, não recria); dois contadores iguais em classes diferentes (Canalizar Divindade de Clérigo e Paladino) só avisam. Forma Selvagem do Druida fica de fora (a fonte não traz a tabela).
+
+## Dinheiro do personagem no topo da ficha (18/12/2026, sem migration)
+
+O Daniel disse que o dinheiro de cada um estava "muito escondido": as moedas só existiam dentro de
+**Inventário e moedas**, seção fechada por padrão e no fim da ficha. Pra saber se dava pra pagar a pousada
+era rolar a ficha inteira e abrir a seção. Agora:
+
+- **Cartão "💰 Dinheiro" na `.statsrow`**, ao lado de CA e Iniciativa (`FichaPersonagem.tsx`), com o total
+  somado em PO (`resumoEmPo`, em `lib/inventario.ts`, testada) e a conta cheia no `title`. **Não cresceu
+  nada na tela**: a 375px a fileira já quebrava em 3 + 2 cartões (medido: 126px com 5 e com 6), então o
+  novo ocupa a vaga que sobrava. Monstro não tem bolso — `p.is_npc` fica de fora.
+- **Na ficha de quem joga o valor é um botão** que rola até a seção do inventário
+  (`irParaParteDaFicha`, a mesma função da fileira de atalhos — antes ela era uma closure dentro de
+  `AtalhosDaFicha`). Alvo de toque de ~40px vindo de um `::after` absoluto (o truque do `.minilink`),
+  então o cartão não engordou. Na ficha que o Mestre olha é texto, não botão: lá os alvos de atalho nem
+  existem, e `irParaParteDaFicha` não faria nada.
+- **O cabeçalho da seção mostra `💰 12 PO · 5 PP · 8 PC` com ela fechada** (`cabecalhoExtra`, igual aos
+  espaços de magia). Com três tipos de moeda a linha quebra a 375px e o cabeçalho vai de 33px pra 58px —
+  o mesmo que "Modificadores" já fazia; foi aceito de propósito, porque a conta cheia é o que se quer ver
+  antes de abrir.
+- `resumoEmPo` ("12,5 PO", "1.250 PO", "0,05 PO") substituiu o `String(valorEmPo(...)).replace(".", ",")`
+  que estava solto no `.inv-resumo`. O baú do grupo (`BauDoGrupo.tsx`) continua com o formato antigo —
+  se for mexer lá, passe a usar a mesma função.
+- Conferido a 375px com uma sala de teste à parte; `e2e/inventario.e2e.ts` passou sem mudança (ele clica
+  em `.fc-sechead` por `hasText`, que continua casando com o texto novo no cabeçalho).
