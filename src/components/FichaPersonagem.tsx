@@ -30,6 +30,7 @@ import { BotaoRemover } from "@/components/BotaoRemover";
 import { AtaquesPersonagem } from "@/components/AtaquesPersonagem";
 import { CompanheirosDaFicha } from "@/components/CompanheirosDaFicha";
 import { normalizarAtaques } from "@/lib/ataquesFicha";
+import { normalizarMoedas, resumoEmPo, textoMoedas } from "@/lib/inventario";
 import { FichaCompleta } from "@/components/FichaCompleta";
 import { FichaClasse } from "@/components/FichaClasse";
 import { MagiasPersonagem } from "@/components/MagiasPersonagem";
@@ -113,6 +114,8 @@ export function FichaPersonagem({
 
   // Quem joga vê a folha; o resumo de combate completo é só do Mestre.
   const modoJogador = !souMestre && !p.is_npc;
+  // `normalizar`: a linha pode ser de antes da migration 0026 (sem a coluna).
+  const moedas = normalizarMoedas(p.moedas);
 
   const blocoAtaquesEDescansos = (
     <>
@@ -225,6 +228,31 @@ export function FichaPersonagem({
               <div className="val">{p.pp}</div>
             )}
           </div>
+          {/* O dinheiro ficava só dentro de "Inventário e moedas", fechada e no
+              fim da ficha: pra saber se dava pra pagar a pousada era rolar a
+              ficha inteira e abrir a seção. Aqui ele aparece junto de CA e
+              Iniciativa, e tocar leva à seção, que é onde se muda. Monstro não
+              tem bolso. Em 375px a fileira já quebrava em 3 + 2, então este
+              cartão ocupa o lugar vago — não cresceu nada na tela. */}
+          {p.is_npc ? null : (
+            <div className="stat stat-dinheiro">
+              <div className="lbl">💰 Dinheiro</div>
+              {modoJogador ? (
+                <button
+                  type="button"
+                  className="val val-link"
+                  title={`${textoMoedas(moedas)} — tocar abre o inventário`}
+                  onClick={() => irParaParteDaFicha(p.id, "inventario")}
+                >
+                  {resumoEmPo(moedas)}
+                </button>
+              ) : (
+                <div className="val" title={textoMoedas(moedas)}>
+                  {resumoEmPo(moedas)}
+                </div>
+              )}
+            </div>
+          )}
           {escondeExtras ? null : (
             <div className="stat">
               <div className="lbl">CD de magia</div>
@@ -740,20 +768,24 @@ function idAtalho(idBase: string, chave: string): string {
   return `ficha-${idBase}-${chave}`;
 }
 
+/** Rola até uma parte da ficha (a fileira de atalhos e o cartão de Dinheiro
+ *  usam a mesma). Parte que não está na tela (a ficha do Mestre não tem os
+ *  alvos): não faz nada, em vez de pular pro topo. */
+function irParaParteDaFicha(idBase: string, chave: string) {
+  const alvo = document.getElementById(idAtalho(idBase, chave));
+  if (!alvo) return;
+  const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  alvo.scrollIntoView({ behavior: reduzido ? "auto" : "smooth", block: "start" });
+}
+
 /** A folha de atributos ocupa mais de 1.200px no celular e empurra pra baixo o
  *  que se usa no combate. Em vez de recolhê-la (o jogador abre a ficha já na
  *  folha, de propósito), uma fileira de atalhos leva direto a cada parte. */
 function AtalhosDaFicha({ idBase }: { idBase: string }) {
-  function ir(chave: string) {
-    const alvo = document.getElementById(idAtalho(idBase, chave));
-    if (!alvo) return;
-    const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    alvo.scrollIntoView({ behavior: reduzido ? "auto" : "smooth", block: "start" });
-  }
   return (
     <nav className="fichaatalhos" aria-label="Ir para uma parte da ficha">
       {ATALHOS_DA_FICHA.map((a) => (
-        <button key={a.chave} type="button" onClick={() => ir(a.chave)}>
+        <button key={a.chave} type="button" onClick={() => irParaParteDaFicha(idBase, a.chave)}>
           {a.rotulo}
         </button>
       ))}

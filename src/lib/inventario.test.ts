@@ -17,6 +17,7 @@ import {
   pesoCarregado,
   sintonizados,
   somarMoedas,
+  resumoEmPo,
   textoMoedas,
   tirarMoedas,
   tirarQuantidade,
@@ -61,6 +62,13 @@ describe("moedas", () => {
   it("texto mostra só o que existe, da mais valiosa pra menos", () => {
     expect(textoMoedas({ pc: 3, pp: 0, pe: 0, po: 12, pl: 0 })).toBe("12 PO · 3 PC");
     expect(textoMoedas(moedasVazias())).toBe("—");
+  });
+
+  it("resumo em PO cabe na caixa estreita: milhar com ponto, centavo com vírgula", () => {
+    expect(resumoEmPo({ pc: 0, pp: 5, pe: 0, po: 12, pl: 0 })).toBe("12,5 PO");
+    expect(resumoEmPo(moedasVazias())).toBe("0 PO");
+    expect(resumoEmPo({ pc: 5, pp: 0, pe: 0, po: 0, pl: 0 })).toBe("0,05 PO");
+    expect(resumoEmPo({ pc: 0, pp: 0, pe: 0, po: 250, pl: 100 })).toBe("1.250 PO");
   });
 
   it("tirar moeda sem trocar tipo: falta de qualquer uma devolve null", () => {

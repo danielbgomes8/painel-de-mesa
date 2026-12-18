@@ -113,6 +113,19 @@ export function textoMoedas(m: Moedas): string {
   return partes.length > 0 ? partes.join(" · ") : "—";
 }
 
+/** "12,5 PO" — tudo somado em peças de ouro, curto o bastante pra caber numa
+ *  caixa estreita (o cartão de Dinheiro no topo da ficha). Milhar com ponto,
+ *  centavo com vírgula, do jeito daqui: 1.250 PO, 0,05 PO. */
+export function resumoEmPo(m: Moedas): string {
+  const total = valorEmPo(m);
+  const inteiro = Math.floor(total);
+  const centavos = Math.round((total - inteiro) * 100);
+  const milhar = String(inteiro).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  // 50 centavos vira ",5" (e não ",50"); 5 vira ",05".
+  const resto = centavos === 0 ? "" : `,${String(centavos).padStart(2, "0").replace(/0$/, "")}`;
+  return `${milhar}${resto} PO`;
+}
+
 export function pesoDoItem(i: ItemInventario): number {
   return Math.round(i.qtd * i.peso * 100) / 100;
 }
