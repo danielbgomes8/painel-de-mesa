@@ -3599,6 +3599,40 @@ input.fj-score:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Botão de tela cheia (Telao.tsx): esconde as barras do sistema no tablet da
+   mesa. Cor fixa, como o resto do card — a do tema sumia sobre o mapa escuro. */
+.telao-cheia {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+  min-height: 32px;
+  padding: 5px 14px;
+  background: rgba(245, 240, 230, 0.08);
+  border: 1px solid rgba(245, 240, 230, 0.22);
+  border-radius: 999px;
+  color: rgba(245, 240, 230, 0.72);
+  font-family: var(--f-display);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.telao-cheia:hover {
+  color: #f5f0e6;
+}
+.telao-cheia:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Telão sem mapa: o conteúdo é centralizado, então o botão fica solto num
+   canto, fora das barras do sistema (o layout já usa viewport-fit: cover). */
+.telao-cheia--solto {
+  position: fixed;
+  margin-left: 0;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
 .telao-card-corpo {
   display: flex;
   flex-direction: column;

@@ -8,6 +8,7 @@ import type { Cenas } from "@/hooks/useCenas";
 import { VisorDaMesa } from "@/components/MapaSobDemanda";
 import { BarraDePv } from "@/components/BarraDePv";
 import { useTelaAcesa } from "@/hooks/useTelaAcesa";
+import { useTelaCheia } from "@/hooks/useTelaCheia";
 import { condicoesAtivas, textoPrazo } from "@/lib/condicoes";
 import { nomeCurtoDoTelao } from "@/lib/nomeCurto";
 import { nomeDoDono } from "@/lib/companheiros";
@@ -28,6 +29,28 @@ function tamanhoDoNome(nome: string | null): "g" | "gg" | undefined {
 
 /** Quantos "a seguir" cabem sem competir com o nome de quem está jogando. */
 const QUANTOS_PROXIMOS = 3;
+
+/** Tela cheia do telão. No tablet da mesa a barra de status e a de navegação
+ *  do Android ficavam ligadas o tempo todo: comiam a altura e os ícones do
+ *  sistema disputavam com a faixa da vez. O navegador só entra em tela cheia
+ *  com um toque, então tem de ser botão — não dá pra ligar sozinho ao abrir.
+ *  Some no navegador que não faz (Safari do iPhone), em vez de ficar um botão
+ *  morto na tela da mesa. */
+function BotaoTelaCheia({ solto = false }: { solto?: boolean }) {
+  const tela = useTelaCheia();
+  if (!tela) return null;
+  return (
+    <button
+      type="button"
+      className={`telao-cheia${solto ? " telao-cheia--solto" : ""}`}
+      aria-pressed={tela.cheia}
+      title={tela.cheia ? "Voltar ao normal" : "Esconde as barras do sistema e usa a tela toda"}
+      onClick={tela.alternar}
+    >
+      {tela.cheia ? "⤡ sair" : "⤢ tela cheia"}
+    </button>
+  );
+}
 
 /** Tela grande só com "de quem é a vez" — pensada pra um televisor/notebook
  *  central da mesa, não pro celular de ninguém. Sempre trata quem olha como
@@ -163,6 +186,7 @@ export function Telao({
               </>
             )}
           </div>
+          <BotaoTelaCheia />
         </section>
       </div>
     );
@@ -221,6 +245,7 @@ export function Telao({
         </p>
       )}
       {aviso}
+      <BotaoTelaCheia solto />
     </div>
   );
 }
