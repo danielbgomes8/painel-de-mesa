@@ -359,3 +359,29 @@ já revelada** (`is_npc`, `revealed`) com `dono` = o slug do personagem. O dono 
   - **Lição desta rodada:** o robô do GitHub falhou no `mapaIniciativa` depois dos eventos do combate porque o formulário novo reusava a classe
     `.addcombatant` e o teste antigo escolhia `.addcombatant select` (agora há dois). Classe de formulário nova ganha nome próprio (`.evcampos`).
     **Rode `npx playwright test` inteiro (48 testes, ~7 min, com o GitHub parado) antes de subir mudança de tela**, não só os testes novos.
+
+## Tela cheia no telão (18/12/2026, sem migration)
+
+O Daniel pôs o telão num tablet Android na mesa e mostrou a foto: a barra de status em cima e a de
+navegação embaixo ficam ligadas o tempo todo, comem altura, e os ícones do sistema disputam espaço com
+a faixa da vez. O app não tinha nada de tela cheia — não havia um `requestFullscreen` no projeto inteiro.
+
+- **Botão "⤢ tela cheia"** (`BotaoTelaCheia`, em `Telao.tsx`): no fim da faixa da vez quando há mapa, e
+  solto no canto de baixo quando não há (aí com `env(safe-area-inset-*)`, que o layout já permite por
+  causa do `viewportFit: "cover"`).
+- **Regra pura em `lib/telaCheia.ts`**, com o navegador passado de fora e 6 testes com um falso — o mesmo
+  desenho de `telaAcesa.ts`. O hook `useTelaCheia` é só a casca.
+- **Duas coisas mandam no desenho**: (1) o navegador só entra em tela cheia a partir de um toque da
+  pessoa, então tem de ser botão — não dá pra ligar sozinho ao abrir o telão; (2) **sair pode vir de
+  fora** (Esc, gesto do aparelho), então o estado é sempre LIDO do navegador, por
+  `useSyncExternalStore` + o evento `fullscreenchange`, nunca guardado num `useState` nosso. Se o
+  navegador recusar o pedido, a etiqueta continua dizendo "tela cheia" em vez de mentir que entrou
+  (é a mesma regra de "escrita que pode falhar não se confirma antes da hora").
+- **Navegador que não faz, botão que não aparece**: `prepararTelaCheia` devolve `null` no Safari do
+  iPhone (não põe elemento em tela cheia) e dentro de `<iframe>` sem permissão (`fullscreenEnabled:
+  false`). Melhor sumir do que deixar um botão morto na tela da mesa.
+- **O que NÃO deu pra conferir aqui**: o pane do navegador do Claude Code bloqueia tela cheia por
+  política (`TypeError: Permissions check failed`), mesmo com `fullscreenEnabled: true`. Conferi que o
+  botão aparece, mede 32px, fica a 16px da borda e não encosta no nome da vez, em tablet em pé e
+  deitado e com e sem mapa — mas **entrar em tela cheia de verdade só dá pra provar no tablet**. Quem
+  mexer nisto depois: teste no aparelho, não no pane.
