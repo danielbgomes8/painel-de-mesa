@@ -452,3 +452,37 @@ Mestre: **o app nunca revela nada sozinho**.
 - **Cartão do peão (19/10/2026):** o bloco "Condições" é um `<details>` recolhível (`condicoesRecolhiveis` em `AcoesNaLinha`),
   **fechado por padrão**, com as condições ativas no título ("Condições  Cego · Surdo"), pra o cartão não comer o mapa no
   celular/tablet. Na aba Combate segue aberto como sempre.
+
+## Enquadre automático do telão (18/12/2026, sem migration)
+
+O Daniel pôs o telão num tablet deitado e disse que "a tela cheia não está usando os lados". Medido na
+Salamina: o mapa (`the megadungeon`, 1213×1500) é **em pé** e a TV é **deitada**; mostrando o mapa inteiro
+ele usava **48% da largura** (566px de 1180), sobravam ~307px de faixa preta de cada lado e o peão ficava
+com **14px**. A tela cheia só deixou tudo maior — não muda proporção.
+
+Agora, **só no telão**, a vista de partida é a janela onde o grupo está (`regiaoDoGrupo`, em
+`lib/enquadreDoGrupo.ts`, 9 testes). Na mesma medida: mapa cobrindo **100%** da largura e peão de **44px**.
+A ordem de precedência em `VisorDaMesa` virou: o que o Mestre está transmitindo → a `camera` salva da cena
+→ **o grupo** → o mapa inteiro (como era). Quem joga, no celular, não mudou.
+
+- **Só peão de jogador entra na conta** (`observa && !oculto`). Inimigo fica de fora **de propósito**: a
+  câmera indo na direção de um inimigo que a mesa não deveria ver entrega onde ele está. Não dá pra
+  "incluir só os inimigos visíveis": com `visao_ligada`, quem decide se um peão aparece é a névoa, e isso
+  é calculado na camada de desenho, não aqui. Regra de ouro 1 do AGENTS.md.
+- **O preço disso**: inimigo que se aproxima só aparece quando entra na janela. Por isso o mínimo é
+  **16 quadrados** (≈24 m, mais que o alcance da maioria dos ataques à distância) e a folga é 4 peões —
+  não é enfeite, é o que dá tempo de ver quem está chegando. Mexer nesses números sem pensar nisso
+  cega a mesa.
+- **A janela ENCAIXA numa grade grossa** de 4 peões, e é isso que segura a câmera parada: andar dentro do
+  mesmo encaixe devolve a MESMA janela. Sem isso, cada passo de peão deslizaria a câmera e a mesa inteira
+  ficaria enjoada. **Encaixar as bordas ANTES de centralizar não funciona** — recentralizar desfaz o
+  encaixe, e dois peões andando 30px já moviam a câmera 60px (achado escrevendo o teste do passo curto).
+  Encaixa-se o resultado final: canto pra baixo, tamanho pra cima.
+- **Sem estado nenhum**, de propósito: o lint proíbe ler `ref` durante o render
+  (`react-hooks/refs`, bateu na primeira tentativa, que guardava a janela escolhida). Função pura,
+  `useMemo`, e a estabilidade vem da grade.
+- **Grupo ocupando quase o mapa todo** (≥85% nos dois lados) ou **sem peão de jogador**: devolve `null` e
+  o telão mostra o mapa inteiro, como antes.
+- Conferido na tela com um mapa 1213×1500 de teste: grupo no meio → tela 100% de mapa; grupo encostado na
+  borda → sobra preto só do lado onde o mapa acaba mesmo; inimigo oculto no canto oposto **não** puxou a
+  câmera.
