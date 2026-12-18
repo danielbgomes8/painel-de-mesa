@@ -258,6 +258,16 @@ entra no botão ↩ Desfazer (`lembrarDesfazer`, igual aos PV). Quem pode: o don
   Duas conjuradoras (tabela de multiclasse): avisa e deixa pra pessoa. Pacto do Bruxo: o nível do espaço sobe e o antigo some.
 - **Habilidades novas** (do catálogo) listadas na confirmação; marcada a opção (liga por padrão), vão pra uma seção de lista
   "Habilidades de <Classe>" na ficha completa — sem duplicar se o nível for refeito e sem apagar o que o jogador escreveu.
+- **A etiqueta do cartão (`cls`) sobe junto** (18/12/2026, `etiquetaComNivelNovo`, 7 testes). **O nível mora em DOIS lugares**: nas
+  `classes` da ficha (de onde sai todo cálculo) e dentro da `cls`, texto livre escrito à mão ("Monge 1 · Tabaxi"). Quem mostra o
+  nível no **cartão de combate, no Portão e no telão** é a `cls` — só a ficha clássica usa as classes (`textoClasses || p.cls`).
+  Até aqui subir de nível não tocava na `cls`, então ela ficava velha **pra sempre**: o Daniel viu "Monge 1 · Tabaxi" em quem já
+  estava no 2 e achou que o nível tinha se perdido. Agora o patch troca **só o número logo depois do nome da classe que subiu**
+  (acha o nome com ou sem acento, sem mudar o tamanho do texto — daí o `semAcentoMesmoTamanho`, porque o `semAcento` de NFD
+  desloca as posições), e deixa o resto como a pessoa escreveu: espécie, subclasse entre parênteses, a outra classe do
+  multiclasse ("Monge 5 (Kensei) · Guerreiro 2" → só o Guerreiro muda). **Devolve `null` = não grava nada** quando a etiqueta não
+  cita a classe seguida de número, cita duas vezes, ou o número já está certo — chutar onde o número entra estragaria o texto da
+  pessoa. Não "melhore" isso montando a etiqueta inteira a partir das classes: ela carrega espécie e subclasse que o app não sabe.
 - **Bônus de proficiência** é derivado do nível (nada a gravar), mas CD/resistências/percepção do cartão NÃO mudam sozinhos
   (o cartão manda, item mágico soma por cima): quando a proficiência sobe, a confirmação manda usar "usar o calculado".
 - **Contadores da classe** (19/10/2026, `RECURSOS_DE_CLASSE`): o botão também sobe o máximo de Fúria, Canalizar Divindade, Segundo Fôlego,
