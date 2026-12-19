@@ -75,6 +75,29 @@
   níveis diferentes — e no Bardo, "Bard Subclass" veio sem nível);
   quando o nível não fechar sozinho, cruzar com uma segunda fonte
   (aidedd.org, Roll20 Compendium) antes de confiar.
+- **Subclasse** (`src/lib/subclasses.ts` + seletor no `FichaClasse`,
+  19/12/2026, **sem migration**): a coluna `classes` é `jsonb` (migration
+  `0014`) e ganhou o campo `subclasse` (o `id` da subclasse), que ficha antiga
+  simplesmente não tem. Só as subclasses que o app traz aparecem no seletor —
+  hoje **uma**, a que o Daniel pediu pra mesa: **Guerreiro da Névoa Pestilenta**
+  (Monge). Classe sem subclasse cadastrada nem mostra o seletor, e tudo o mais
+  continua como era: quem joga Feiticeiro Dracônico segue cadastrando à mão na
+  ficha completa. `habilidadesAte()` não mudou; quem junta as duas listas são
+  `habilidadesMulticlasse()` e `habilidadesDoNivel()` (ganhou um 3º parâmetro
+  opcional), então o "Próximo nível" e o "Subir de nível" já anotam a
+  característica de subclasse na ficha sem caso especial.
+  **Por que arquivo separado e não dentro do `classesSrd.ts`**: aquele catálogo
+  inteiro é SRD 2024 conferível na `open5e`, e a Névoa Pestilenta é de
+  terceiros (**The Crooked Moon**, da Legends of Avantris, vendido no D&D
+  Beyond). Cada subclasse carrega `fonte` e `nomeOriginal`, e a ficha escreve
+  os dois num cabeçalho antes do bloco (`.fc-subclassehead`) — no meio do jogo
+  tem de dar pra ver que aquilo não é regra oficial. **Três características
+  estão com regra incompleta de propósito** (CD da Praga Miasmática, duração do
+  Turíbulo, dano da Epidemia): o texto oficial está no livro pago e as fontes
+  públicas que dava pra ler — guias de fãs — não fecham esses números, então a
+  descrição manda "confira no livro" em vez de chutar. Há teste em
+  `subclasses.test.ts` que **quebra se alguém tirar esse aviso** sem ter a
+  fonte: quem conferir no PDF fecha o buraco e ajusta o teste junto.
 - **Vantagens & resistências** (`vantagens_resistencias`, migration `0011`):
   campo próprio na ficha, separado das Notas rápidas, só pra personagem de
   jogador. Antes isso ficava misturado em texto livre.

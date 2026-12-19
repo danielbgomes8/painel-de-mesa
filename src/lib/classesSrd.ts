@@ -1,6 +1,7 @@
 import type { Acao } from "./acoes";
 import type { CampoModificavel, ClasseBase } from "./tipos";
 import { NOME_CLASSE } from "./classesNomes";
+import { habilidadesDaSubclasseAte, habilidadesDaSubclasseDoNivel } from "./subclasses";
 
 // O rótulo das classes mora à parte (vai na abertura do app; este arquivo, não).
 export { NOME_CLASSE };
@@ -8,10 +9,12 @@ export { NOME_CLASSE };
 /**
  * Catálogo de habilidades de classe por nível — conferido contra o SRD 2024
  * (api.open5e.com/v2/classes, CC-BY-4.0, mesma disciplina do catálogo de
- * monstros em monstrosSrd.ts). Cobre só a classe BASE, sem subclasse: quem
- * escolhe Feiticeiro Dracônico ou Patrulheiro Caçador continua cadastrando
- * essas características à parte na ficha completa (seções), porque
- * subclasse multiplica o conteúdo por 3-4 pra cada classe.
+ * monstros em monstrosSrd.ts). Cobre só a classe BASE: quem escolhe Feiticeiro
+ * Dracônico ou Patrulheiro Caçador continua cadastrando essas características à
+ * parte na ficha completa (seções), porque subclasse multiplica o conteúdo por
+ * 3-4 pra cada classe. As poucas subclasses que o app já traz (hoje só a do
+ * Monge que a mesa pediu) moram em `subclasses.ts`, que NÃO é SRD — este
+ * arquivo só reexporta e junta as duas listas nas funções lá embaixo.
  *
  * As 12 classes base do SRD 2024 estão todas aqui.
  *
@@ -375,7 +378,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "monge",
     nivel: 3,
     nome: "Subclasse de Monge",
-    descricao: "Escolhe a tradição (Mão Aberta...) — as características dela ficam na ficha completa.",
+    descricao:
+      "Escolhe a tradição (Mão Aberta...). As que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; as outras ficam na ficha completa.",
   },
   {
     classe: "monge",
@@ -1151,16 +1155,31 @@ export function habilidadesAte(classe: ClasseBase, nivel: number): HabilidadeCla
   return HABILIDADES_CLASSE.filter((h) => h.classe === classe && h.nivel <= nivel).sort((a, b) => a.nivel - b.nivel);
 }
 
-/** O que a classe ganha exatamente neste nível — pro card "próximo nível". */
-export function habilidadesDoNivel(classe: ClasseBase, nivel: number): HabilidadeClasse[] {
-  return HABILIDADES_CLASSE.filter((h) => h.classe === classe && h.nivel === nivel);
+/** Uma habilidade como a ficha mostra: a da classe base, ou a da subclasse
+ *  escolhida (que vem com `subclasse` preenchido e o nome em inglês do livro).
+ *  Mesmo formato de propósito — a tela desenha com um bloco só e o "Subir de
+ *  nível" anota na ficha sem caso especial. */
+export type HabilidadeNaFicha = HabilidadeClasse & { subclasse?: string; nomeOriginal?: string };
+
+/** O que a classe ganha exatamente neste nível — pro card "próximo nível".
+ *  Com `subclasse` (o `id` gravado na ficha), inclui também o que a subclasse
+ *  ganha nesse nível, depois das da classe base. */
+export function habilidadesDoNivel(classe: ClasseBase, nivel: number, subclasse?: string | null): HabilidadeNaFicha[] {
+  const base = HABILIDADES_CLASSE.filter((h) => h.classe === classe && h.nivel === nivel);
+  return [...base, ...habilidadesDaSubclasseDoNivel(subclasse, nivel)];
 }
 
 /** Habilidades de todas as classes de um personagem multiclasse — cada
  *  entrada marcada com o índice da classe de origem (posição na lista de
- *  `classes`), pra agrupar na tela uma seção por classe. */
+ *  `classes`), pra agrupar na tela uma seção por classe. As da subclasse
+ *  escolhida entram depois das da classe base, no mesmo grupo. */
 export function habilidadesMulticlasse(
-  classes: { classe: ClasseBase; nivel: number }[],
-): (HabilidadeClasse & { classeIndice: number })[] {
-  return classes.flatMap((c, indice) => habilidadesAte(c.classe, c.nivel).map((h) => ({ ...h, classeIndice: indice })));
+  classes: { classe: ClasseBase; nivel: number; subclasse?: string | null }[],
+): (HabilidadeNaFicha & { classeIndice: number })[] {
+  return classes.flatMap((c, indice) =>
+    [...habilidadesAte(c.classe, c.nivel), ...habilidadesDaSubclasseAte(c.subclasse, c.nivel)].map((h) => ({
+      ...h,
+      classeIndice: indice,
+    })),
+  );
 }

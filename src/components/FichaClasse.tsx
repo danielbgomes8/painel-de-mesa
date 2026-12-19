@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { HabilidadeNaFicha } from "@/lib/classesSrd";
 import type {
   Atributo,
   CampoModificavel,
@@ -11,6 +12,11 @@ import type {
   TipoConjurador,
 } from "@/lib/tipos";
 import { NOME_CLASSE } from "@/lib/classesNomes";
+// A LISTA de subclasses entra direto (poucos KB, e o seletor tem de existir
+// antes do catálogo grande chegar); o TEXTO das características vem junto com o
+// catálogo baixado sob demanda. Se um dia o catálogo de subclasses crescer como
+// o de habilidades, mova também pra trás do `useCatalogoClasses`.
+import { subclassePorId, subclassesDaClasse } from "@/lib/subclasses";
 import { useCatalogoClasses } from "@/hooks/useCatalogoClasses";
 import { bonusProficiencia, espacosDeMagia, nivelTotal, PREFIXO_ESPACO_MAGIA } from "@/lib/regras";
 import { CampoNumero } from "@/components/CampoNumero";
@@ -188,11 +194,28 @@ export function FichaClasse({
                       ))}
                     </select>
                   )}
+                  {/* Só aparece pra classe que tem subclasse no app (hoje, Monge):
+                      as outras seguem cadastradas à mão na ficha completa. */}
+                  {subclassesDaClasse(c.classe).length > 0 && (
+                    <select
+                      aria-label="subclasse"
+                      value={c.subclasse ?? ""}
+                      onChange={(e) => patchClasse(i, { subclasse: e.target.value || null })}
+                    >
+                      <option value="">sem subclasse no app</option>
+                      {subclassesDaClasse(c.classe).map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.nome}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <BotaoRemover aria={`remover classe ${CLASSES_BASE.find((cb) => cb.valor === c.classe)?.nome}`} onConfirmar={() => removerClasse(i)} />
                 </>
               ) : (
                 <span>
                   {CLASSES_BASE.find((cb) => cb.valor === c.classe)?.nome} {c.nivel}
+                  {subclassePorId(c.subclasse) ? ` · ${subclassePorId(c.subclasse)!.nome}` : ""}
                 </span>
               )}
             </div>
@@ -247,6 +270,12 @@ export function FichaClasse({
 
       {classes.map((c, indice) => {
         const habilidadesDaClasse = habilidades?.filter((h) => h.classeIndice === indice) ?? [];
+        // A subclasse ganha bloco próprio, com a fonte escrita: o resto do
+        // catálogo é SRD conferido, e a tradição da Névoa Pestilenta não é —
+        // no meio do jogo tem de dar pra ver de onde a regra saiu.
+        const daBase = habilidadesDaClasse.filter((h) => !h.subclasse);
+        const daSubclasse = habilidadesDaClasse.filter((h) => h.subclasse);
+        const subclasse = subclassePorId(c.subclasse);
         return (
           <SecaoRecolhivel abertoInicial={false} key={indice} titulo={<h4>Habilidades de {CLASSES_BASE.find((cb) => cb.valor === c.classe)?.nome}</h4>}>
             {habilidades === null ? (
@@ -254,36 +283,80 @@ export function FichaClasse({
             ) : (
               habilidadesDaClasse.length === 0 && <p className="empty-note">Nenhuma até o nível {c.nivel}.</p>
             )}
-            {habilidadesDaClasse.map((h, i) => (
-              <div key={i} className="fc-habilidade">
-                <div className="fc-itemhead">
-                  <span className="fc-tag">Nv. {h.nivel}</span>
-                  <h5>{h.nome}</h5>
-                  {/* Só aparece onde a descrição conferida declara o custo (ver classesSrd). */}
-                  <EtiquetaAcao acao={h.acao} />
-                  {editavel && h.sugestaoModificador && (
-                    <button
-                      type="button"
-                      className="minilink rm"
-                      onClick={() =>
-                        adicionarModificador({
-                          nome: h.nome,
-                          campo: h.sugestaoModificador!.campo,
-                          delta: h.sugestaoModificador!.delta,
-                          ativo: true,
-                        })
-                      }
-                    >
-                      + ativar agora
-                    </button>
-                  )}
-                </div>
-                <p>{h.descricao}</p>
-              </div>
+            {daBase.map((h, i) => (
+              <HabilidadeDaFicha
+                key={i}
+                habilidade={h}
+                editavel={editavel}
+                onAtivarModificador={adicionarModificador}
+              />
             ))}
+            {subclasse && daSubclasse.length > 0 && (
+              <>
+                <div className="fc-subclassehead">
+                  <h5>{subclasse.nome}</h5>
+                  <p className="fc-sub">
+                    {subclasse.nomeOriginal} · {subclasse.fonte}
+                  </p>
+                </div>
+                {daSubclasse.map((h, i) => (
+                  <HabilidadeDaFicha
+                    key={i}
+                    habilidade={h}
+                    editavel={editavel}
+                    onAtivarModificador={adicionarModificador}
+                  />
+                ))}
+              </>
+            )}
+            {subclasse && daSubclasse.length === 0 && habilidades !== null && (
+              <p className="fc-sub">{subclasse.nome}: nada ainda — as características começam no nível 3.</p>
+            )}
           </SecaoRecolhivel>
         );
       })}
+    </div>
+  );
+}
+
+/** Um bloco de característica na lista — o mesmo desenho pra classe base e pra
+ *  subclasse. `nomeOriginal` só vem nas de subclasse: é o nome do livro, em
+ *  inglês, pra quem for conferir a regra na fonte. */
+export function HabilidadeDaFicha({
+  habilidade: h,
+  editavel,
+  onAtivarModificador,
+}: {
+  habilidade: HabilidadeNaFicha;
+  editavel: boolean;
+  onAtivarModificador: (m: Modificador) => void;
+}) {
+  return (
+    <div className="fc-habilidade">
+      <div className="fc-itemhead">
+        <span className="fc-tag">Nv. {h.nivel}</span>
+        <h5>{h.nome}</h5>
+        {h.nomeOriginal && <span className="fc-sub">{h.nomeOriginal}</span>}
+        {/* Só aparece onde a descrição conferida declara o custo (ver classesSrd). */}
+        <EtiquetaAcao acao={h.acao} />
+        {editavel && h.sugestaoModificador && (
+          <button
+            type="button"
+            className="minilink rm"
+            onClick={() =>
+              onAtivarModificador({
+                nome: h.nome,
+                campo: h.sugestaoModificador!.campo,
+                delta: h.sugestaoModificador!.delta,
+                ativo: true,
+              })
+            }
+          >
+            + ativar agora
+          </button>
+        )}
+      </div>
+      <p>{h.descricao}</p>
     </div>
   );
 }

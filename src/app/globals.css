@@ -1868,6 +1868,22 @@ body:has(.desfazerbarra) .proximoturno {
   color: var(--muted);
   margin: 4px 0 0;
 }
+/* Cabeçalho do bloco da subclasse dentro da lista de habilidades: separa do que
+   é classe base e escreve a fonte (a tradição da Névoa Pestilenta não é SRD). */
+.fc-subclassehead {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.fc-subclassehead h5 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--accent);
+}
+.fc-subclassehead p {
+  margin: 2px 0 0;
+}
 
 .downbanner {
   background: linear-gradient(90deg, var(--danger), var(--warn));
