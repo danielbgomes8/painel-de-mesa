@@ -214,7 +214,9 @@ export function FichaClassicaJogador({
 
       {classes.map((c, i) => {
         if (c.nivel >= 20) return null;
-        const novas = catalogoClasses.catalogo?.habilidadesDoNivel(c.classe, c.nivel + 1) ?? null;
+        // Com subclasse escolhida, o card do próximo nível mostra as duas coisas
+        // juntas (no nível 6 o Monge da Névoa Pestilenta ganha só de subclasse).
+        const novas = catalogoClasses.catalogo?.habilidadesDoNivel(c.classe, c.nivel + 1, c.subclasse) ?? null;
         const pv = classes.length === 1 ? pvAoSubir(p.hd_die, modCon) : null;
         return (
           <div key={i} className="fj-proximo" ref={i === indicePrimeiroProximo ? proximoNivelRef : undefined}>
@@ -235,6 +237,7 @@ export function FichaClassicaJogador({
                   <div key={h.nome} className="fc-habilidade">
                     <h5>
                       {h.nome}
+                      {h.nomeOriginal && <span className="fc-sub"> {h.nomeOriginal}</span>}
                       <EtiquetaAcao acao={h.acao} />
                     </h5>
                     <p>{h.descricao}</p>

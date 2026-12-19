@@ -178,6 +178,11 @@ export type ClassePersonagem = {
   nivel: number;
   conjurador: TipoConjurador;
   atributo_conjuracao: Atributo | null;
+  /** `id` da subclasse escolhida (ver `lib/subclasses.ts`) — só as que o app já
+   *  traz; as outras seguem cadastradas à mão na ficha completa. Ausente ou
+   *  `null` = nenhuma escolhida. Não precisou de migration: a coluna `classes`
+   *  é `jsonb` (migration 0014) e aceita campo novo; ficha antiga vem sem ele. */
+  subclasse?: string | null;
 };
 
 /** Um bônus/penalidade que liga e desliga (ex.: "Feitiçaria Inata: CD +1,
