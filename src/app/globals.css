@@ -1168,7 +1168,12 @@ body:has(.desfazerbarra) .proximoturno {
   border: 1px solid var(--line);
   border-radius: 14px;
   box-shadow: var(--shadow);
-  overflow: hidden;
+  /* `clip`, não `hidden`: os dois recortam o canto arredondado igual, mas
+     `hidden` faz do cartão um contêiner de rolagem e isso MATA o
+     `position: sticky` de quem está dentro — a fileira de atalhos da ficha
+     ficava parada no começo do cartão em vez de acompanhar a rolagem.
+     `clip` recorta sem criar contêiner de rolagem. */
+  overflow: clip;
   display: flex;
   flex-direction: column;
 }
@@ -5916,9 +5921,23 @@ input.fj-score:focus-visible {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding: 2px 0 6px;
-  margin: 4px 0;
   scrollbar-width: none;
+  /* Presa logo abaixo das abas. A ficha do jogador passa de 5.800px no
+     celular (medido na do Daniel Gracewick, Paladino 3, em 20/12/2026, a
+     375px): rolou até as condições, a fileira sumia e só voltava rolando
+     tudo pro topo — justamente no turno, que é quando ela serve.
+     As abas têm 40px de altura a 375px (41px no desktop, por causa da barra
+     de rolagem delas), e ficam em `z-index: 6`, então a fileira passa por
+     baixo delas. Fundo opaco é obrigatório: sem ele a ficha aparece
+     atravessando as pílulas. O sangramento de 18px de cada lado é o padding
+     do `.card .body` — sem ele a ficha passaria pelas beiradas. */
+  position: sticky;
+  top: 40px;
+  z-index: 5;
+  background: var(--surface);
+  margin: 4px -18px;
+  padding: 8px 18px 10px;
+  box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.6);
 }
 .fichaatalhos::-webkit-scrollbar {
   display: none;
@@ -5940,9 +5959,10 @@ input.fj-score:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* Deixa o título da parte visível abaixo das abas, que ficam presas no topo. */
+/* Deixa o título da parte visível abaixo do que fica preso no topo:
+   40px das abas + 54px da fileira de atalhos + 6px de folga. */
 .alvo-atalho {
-  scroll-margin-top: 56px;
+  scroll-margin-top: 100px;
 }
 
 /* ---------- palco do mapa (novo layout, 08/10/2026) ----------
