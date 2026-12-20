@@ -98,6 +98,31 @@
   descrição manda "confira no livro" em vez de chutar. Há teste em
   `subclasses.test.ts` que **quebra se alguém tirar esse aviso** sem ter a
   fonte: quem conferir no PDF fecha o buraco e ajusta o teste junto.
+- **As 12 subclasses do SRD 2024** (`src/lib/subclasses.ts`, 20/12/2026, **sem
+  migration**): uma por classe base — Caminho do Furioso, Colégio do
+  Conhecimento, Patrono Corruptor, Domínio da Vida, Círculo da Terra,
+  Feitiçaria Dracônica, Campeão, Ladrão, Evocador, Guerreiro da Mão Aberta,
+  Juramento de Devoção e Caçador. **É tudo o que o SRD 5.2 publica**: Grande
+  Antigo, Domínio da Luz, Assassino e companhia estão no livro e NÃO no SRD,
+  então seguem cadastrados à mão na ficha completa — é o que a opção vazia do
+  seletor ("subclasse: cadastrada à mão") quer dizer. Nada de novo na tela: o
+  seletor, o bloco com a fonte escrita, o "Próximo nível" e o "Subir de nível"
+  já sabiam lidar com subclasse desde 19/12/2026; só o catálogo cresceu.
+  **Dois erros da `open5e` achados aqui e corrigidos à mão** (a mesma pegadinha
+  de nível que o `classesSrd.ts` já documenta; os dois estão travados em
+  `subclasses.test.ts`, com a explicação no topo de `subclasses.ts`):
+  - **Companheiro Dragão** (Feitiçaria Dracônica) veio no **nível 19**. O
+    Feiticeiro ganha característica de subclasse em 3/6/14/**18**, e a
+    transcrição do livro confirma 18.
+  - **Círculo da Terra**: a API embaralhou as duas últimas — pôs o texto das
+    árvores espectrais em "Nature's Ward" (nível 10) e repetiu o texto de
+    "Natural Recovery" (6) em "Nature's Sanctuary" (14). O certo: nível 10 é
+    imunidade a Envenenado + resistência pelo terreno; nível 14 são as árvores.
+
+  Regra que vale pra toda subclasse nova: a `acao` (pílula ação/bônus/reação)
+  só entra onde a descrição do SRD declara o custo, e a descrição em português
+  **repete o custo em palavras** — há teste que confere as duas coisas juntas.
+
 - **Vantagens & resistências** (`vantagens_resistencias`, migration `0011`):
   campo próprio na ficha, separado das Notas rápidas, só pra personagem de
   jogador. Antes isso ficava misturado em texto livre.
