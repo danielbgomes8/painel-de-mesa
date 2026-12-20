@@ -98,6 +98,31 @@
   descrição manda "confira no livro" em vez de chutar. Há teste em
   `subclasses.test.ts` que **quebra se alguém tirar esse aviso** sem ter a
   fonte: quem conferir no PDF fecha o buraco e ajusta o teste junto.
+- **As 12 subclasses do SRD 2024** (`src/lib/subclasses.ts`, 20/12/2026, **sem
+  migration**): uma por classe base — Caminho do Furioso, Colégio do
+  Conhecimento, Patrono Corruptor, Domínio da Vida, Círculo da Terra,
+  Feitiçaria Dracônica, Campeão, Ladrão, Evocador, Guerreiro da Mão Aberta,
+  Juramento de Devoção e Caçador. **É tudo o que o SRD 5.2 publica**: Grande
+  Antigo, Domínio da Luz, Assassino e companhia estão no livro e NÃO no SRD,
+  então seguem cadastrados à mão na ficha completa — é o que a opção vazia do
+  seletor ("subclasse: cadastrada à mão") quer dizer. Nada de novo na tela: o
+  seletor, o bloco com a fonte escrita, o "Próximo nível" e o "Subir de nível"
+  já sabiam lidar com subclasse desde 19/12/2026; só o catálogo cresceu.
+  **Dois erros da `open5e` achados aqui e corrigidos à mão** (a mesma pegadinha
+  de nível que o `classesSrd.ts` já documenta; os dois estão travados em
+  `subclasses.test.ts`, com a explicação no topo de `subclasses.ts`):
+  - **Companheiro Dragão** (Feitiçaria Dracônica) veio no **nível 19**. O
+    Feiticeiro ganha característica de subclasse em 3/6/14/**18**, e a
+    transcrição do livro confirma 18.
+  - **Círculo da Terra**: a API embaralhou as duas últimas — pôs o texto das
+    árvores espectrais em "Nature's Ward" (nível 10) e repetiu o texto de
+    "Natural Recovery" (6) em "Nature's Sanctuary" (14). O certo: nível 10 é
+    imunidade a Envenenado + resistência pelo terreno; nível 14 são as árvores.
+
+  Regra que vale pra toda subclasse nova: a `acao` (pílula ação/bônus/reação)
+  só entra onde a descrição do SRD declara o custo, e a descrição em português
+  **repete o custo em palavras** — há teste que confere as duas coisas juntas.
+
 - **Vantagens & resistências** (`vantagens_resistencias`, migration `0011`):
   campo próprio na ficha, separado das Notas rápidas, só pra personagem de
   jogador. Antes isso ficava misturado em texto livre.
@@ -152,6 +177,52 @@
 - **Nome de ataque não leva parênteses** (`lerSegmentoAtaque`): tudo entre `()`
   é descartado como observação, então "Espada Longa (1 mão)" e "(2 mãos)" viravam
   dois botões 🎲 idênticos. Use "Espada Longa, uma mão: +7, 1d8+5 …".
+
+- **Atalhos da ficha presos no topo** (`.fichaatalhos`, 20/12/2026, **sem
+  migration**, só CSS): a fileira ⚔⏳✨🔮🎒 já existia, mas rolava junto com a
+  ficha — e a ficha do jogador passa de 5.800px a 375px (medido na do Daniel
+  Gracewick, Paladino 3), então depois de rolar até as condições ela sumia e
+  só voltava rolando tudo pro topo, bem na hora do turno. Hoje fica presa a
+  40px (altura das abas). **A armadilha que custou a descoberta**: `.card`
+  tinha `overflow: hidden`, o que faz do cartão um contêiner de rolagem e
+  **mata o `position: sticky` de qualquer filho** — o `sticky` não dava erro
+  nenhum, simplesmente não grudava. Virou `overflow: clip`, que recorta o
+  canto arredondado igual sem criar contêiner de rolagem. Antes de pôr
+  `sticky` em qualquer coisa dentro de um cartão, confira o `overflow` dos
+  pais. O `scroll-margin-top` do `.alvo-atalho` subiu de 56px pra 100px (as
+  abas mais a fileira), senão o pulo joga o título embaixo da própria fileira.
+
+## Painel do turno (20/12/2026, sem migration)
+
+"O que dá pra fazer neste turno": a lista única que aparece **logo abaixo do
+"É a sua vez!"** (`PainelDoTurno.tsx`, regras puras em `lib/turno.ts`, testadas
+em `turno.test.ts`). Junta ataques, magias preparadas e habilidades de classe e
+de subclasse, agrupados pelo que cada coisa custa no turno.
+
+- **Por que existe**: as etiquetas de ação/bônus/reação (16/12/2026) resolveram
+  o *quanto custa*, mas não o *onde está* — ataque no topo da ficha, magia numa
+  seção recolhida, habilidade de classe em outra, dentro de 5.800px de rolagem.
+- **Por que mora no banner e não na ficha**: o banner aparece em **qualquer
+  aba** (Combate, Mapa, Campanha), que é onde o jogador está quando chega a vez
+  dele. Dentro da ficha seria mais uma seção pra rolar até.
+- **Só nome e um detalhe curto**, não a ficha de novo: duas cópias do mesmo
+  número divergem, e a ficha é a que manda. Medido a 375px: **262px aberto,
+  45px fechado**; o cabeçalho é o único alvo de toque, com 44px.
+- **Nada é chutado.** Linha de ataque sem `[etiqueta]` cai num grupo "Sem
+  etiqueta na ficha", NÃO no grupo "ação". Parece óbvio supor que todo ataque é
+  a ação de Atacar, mas o campo livre guarda também o que não é ataque (a ficha
+  do Gracewick tem "Impor as Mãos" ali, que é ação bônus). O grupo some sozinho
+  quando não sobra nada nele, então ele funciona como lista do que falta
+  etiquetar.
+- **Magia entra só se estiver preparada** e só se o tempo couber num turno:
+  "1 minuto" e "10 minutos" ficam de fora de propósito.
+- **Nome repetido no mesmo grupo é cortado**, guardando a linha do ataque (a que
+  o jogador escreveu, com os números dele): ficha antiga digitou a habilidade de
+  classe à mão no campo de ataques e o catálogo traz a mesma. Em grupos
+  diferentes os dois ficam — é divergência de ficha, e esconder uma seria
+  escolher qual está certa.
+- Aberto por padrão, e o aparelho lembra se você fechar
+  (`mesa-painel-turno` no localStorage, igual à vista do Quadro).
 
 ## Seção da ficha que o app passou a montar sozinho (20/12/2026, sem migration)
 

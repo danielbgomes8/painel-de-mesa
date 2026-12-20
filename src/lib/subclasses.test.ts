@@ -8,6 +8,7 @@ import {
   subclassesDaClasse,
 } from "./subclasses";
 import { habilidadesAte, habilidadesDoNivel, habilidadesMulticlasse } from "./classesSrd";
+import type { ClasseBase } from "./tipos";
 
 const NEVOA = "monge-nevoa-pestilenta";
 
@@ -42,9 +43,10 @@ describe("catálogo de subclasses", () => {
     }
   });
 
-  it("subclassesDaClasse só devolve as da classe pedida; classe sem subclasse devolve vazio", () => {
+  it("subclassesDaClasse só devolve as da classe pedida", () => {
     expect(subclassesDaClasse("monge").map((s) => s.id)).toContain(NEVOA);
-    expect(subclassesDaClasse("barbaro")).toEqual([]);
+    expect(subclassesDaClasse("barbaro").every((s) => s.classe === "barbaro")).toBe(true);
+    expect(subclassesDaClasse("barbaro").map((s) => s.id)).toEqual(["barbaro-caminho-do-furioso"]);
   });
 
   it("id vazio ou desconhecido não quebra — devolve nada", () => {
@@ -128,5 +130,121 @@ describe("subclasse junto com a classe base", () => {
 
   it("sem subclasse escolhida, nada muda no catálogo base", () => {
     expect(habilidadesDoNivel("monge", 3)).toEqual(habilidadesDoNivel("monge", 3, null));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// As 12 do SRD 2024 (20/12/2026). Estes testes são a guarda contra "completar
+// de memória": o SRD 5.2 publica UMA subclasse por classe, e os níveis em que
+// cada uma ganha coisa são fixos por classe. Mexeu aqui sem conferir na fonte,
+// quebra.
+// ---------------------------------------------------------------------------
+const SRD: { classe: ClasseBase; id: string; niveis: number[] }[] = [
+  { classe: "barbaro", id: "barbaro-caminho-do-furioso", niveis: [3, 6, 10, 14] },
+  { classe: "bardo", id: "bardo-colegio-do-conhecimento", niveis: [3, 6, 14] },
+  { classe: "bruxo", id: "bruxo-patrono-corruptor", niveis: [3, 6, 10, 14] },
+  { classe: "clerigo", id: "clerigo-dominio-da-vida", niveis: [3, 6, 17] },
+  { classe: "druida", id: "druida-circulo-da-terra", niveis: [3, 6, 10, 14] },
+  { classe: "feiticeiro", id: "feiticeiro-feiticaria-draconica", niveis: [3, 6, 14, 18] },
+  { classe: "guerreiro", id: "guerreiro-campeao", niveis: [3, 7, 10, 15, 18] },
+  { classe: "ladino", id: "ladino-ladrao", niveis: [3, 9, 13, 17] },
+  { classe: "mago", id: "mago-evocador", niveis: [3, 6, 10, 14] },
+  { classe: "monge", id: "monge-mao-aberta", niveis: [3, 6, 11, 17] },
+  { classe: "paladino", id: "paladino-juramento-de-devocao", niveis: [3, 7, 15, 20] },
+  { classe: "patrulheiro", id: "patrulheiro-cacador", niveis: [3, 7, 11, 15] },
+];
+
+describe("subclasses do SRD 2024", () => {
+  it("as 12 classes base têm a sua, e nenhuma classe ficou de fora", () => {
+    const porClasse = SUBCLASSES.filter((s) => s.fonte === "SRD 2024");
+    expect(porClasse).toHaveLength(12);
+    expect(new Set(porClasse.map((s) => s.classe)).size).toBe(12);
+    for (const { classe, id } of SRD) {
+      expect(subclassesDaClasse(classe).map((s) => s.id), `${classe} sem a do SRD`).toContain(id);
+    }
+  });
+
+  it("cada uma ganha coisa exatamente nos níveis que a classe dela prevê", () => {
+    for (const { id, niveis } of SRD) {
+      const achados = [...new Set(habilidadesDaSubclasseAte(id, 20).map((h) => h.nivel))].sort((a, b) => a - b);
+      expect(achados, `${id} nos níveis errados`).toEqual(niveis);
+    }
+  });
+
+  it("nenhuma característica do SRD ficou sem descrição ou sem o nome do livro", () => {
+    for (const h of HABILIDADES_SUBCLASSE) {
+      if (!SRD.some((x) => x.id === h.subclasse)) continue;
+      expect(h.descricao.trim().length, `${h.nome} sem descrição`).toBeGreaterThan(30);
+      expect(h.nomeOriginal?.trim().length ?? 0, `${h.nome} sem o nome em inglês`).toBeGreaterThan(0);
+    }
+  });
+
+  // A `open5e` devolve ERRADO estes dois; os valores abaixo vieram de uma
+  // segunda fonte (transcrição do livro de 2024) e NÃO devem voltar ao que a
+  // API diz. Ver o comentário no topo de `subclasses.ts`.
+  it("Companheiro Dragão fica no nível 18, não no 19 que a open5e devolve", () => {
+    const h = HABILIDADES_SUBCLASSE.find((x) => x.nome === "Companheiro Dragão");
+    expect(h, "Companheiro Dragão sumiu do catálogo").toBeDefined();
+    expect(h!.nivel).toBe(18);
+    expect(habilidadesDaSubclasseAte("feiticeiro-feiticaria-draconica", 17).map((x) => x.nome)).not.toContain(
+      "Companheiro Dragão",
+    );
+  });
+
+  it("Círculo da Terra: a open5e trocou as duas últimas — aqui estão certas", () => {
+    const ate20 = habilidadesDaSubclasseAte("druida-circulo-da-terra", 20);
+    const guarda = ate20.find((h) => h.nome === "Guarda da Natureza");
+    const santuario = ate20.find((h) => h.nome === "Santuário da Natureza");
+    expect(guarda?.nivel).toBe(10);
+    expect(santuario?.nivel).toBe(14);
+    // Nível 10 é a imunidade/resistência; as árvores espectrais são do 14.
+    expect(guarda!.descricao).toContain("Envenenado");
+    expect(guarda!.descricao).not.toContain("espectrais");
+    expect(santuario!.descricao).toContain("espectrais");
+    // E o 14 não pode ser cópia do texto do 6, como a API devolve.
+    const recuperacao = ate20.find((h) => h.nome === "Recuperação Natural");
+    expect(santuario!.descricao).not.toBe(recuperacao!.descricao);
+  });
+
+  it("etiqueta de ação só onde a descrição declara o custo", () => {
+    const comEtiqueta = HABILIDADES_SUBCLASSE.filter((h) => SRD.some((x) => x.id === h.subclasse) && h.acao);
+    expect(comEtiqueta.map((h) => h.nome).sort()).toEqual(
+      [
+        "Asas de Dragão",
+        "Auxílio da Terra",
+        "Defesa Superior do Caçador",
+        "Mãos Rápidas",
+        "Nimbo Sagrado",
+        "Palavras Cortantes",
+        "Plenitude do Corpo",
+        "Presença Intimidadora",
+        "Preservar a Vida",
+        "Retaliação",
+        "Santuário da Natureza",
+      ].sort(),
+    );
+    // A descrição sempre repete o custo em palavras — é o que o jogador lê.
+    for (const h of comEtiqueta) {
+      const diz =
+        (h.acao === "bonus" && h.descricao.startsWith("Ação bônus")) ||
+        (h.acao === "reacao" && h.descricao.startsWith("Reação")) ||
+        (h.acao === "acao" && h.descricao.startsWith("Ação"));
+      expect(diz, `${h.nome}: a etiqueta diz "${h.acao}" e a descrição começa com "${h.descricao.slice(0, 20)}"`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("o Monge tem as duas: a do SRD e a da mesa, e elas não se misturam", () => {
+    expect(subclassesDaClasse("monge").map((s) => s.id).sort()).toEqual(["monge-mao-aberta", NEVOA].sort());
+    const maoAberta = habilidadesDaSubclasseAte("monge-mao-aberta", 20);
+    expect(maoAberta.every((h) => h.subclasse === "monge-mao-aberta")).toBe(true);
+    expect(maoAberta.map((h) => h.nome)).not.toContain("Praga Potente");
+  });
+
+  it("“Próximo nível” do Paladino de Devoção anota a Aura de Devoção no 7", () => {
+    const sete = habilidadesDoNivel("paladino", 7, "paladino-juramento-de-devocao").map((h) => h.nome);
+    expect(sete).toContain("Aura de Devoção");
+    expect(habilidadesDoNivel("paladino", 7).map((h) => h.nome)).not.toContain("Aura de Devoção");
   });
 });
