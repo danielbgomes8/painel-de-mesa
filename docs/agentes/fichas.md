@@ -153,6 +153,38 @@
   é descartado como observação, então "Espada Longa (1 mão)" e "(2 mãos)" viravam
   dois botões 🎲 idênticos. Use "Espada Longa, uma mão: +7, 1d8+5 …".
 
+## Painel do turno (20/12/2026, sem migration)
+
+"O que dá pra fazer neste turno": a lista única que aparece **logo abaixo do
+"É a sua vez!"** (`PainelDoTurno.tsx`, regras puras em `lib/turno.ts`, testadas
+em `turno.test.ts`). Junta ataques, magias preparadas e habilidades de classe e
+de subclasse, agrupados pelo que cada coisa custa no turno.
+
+- **Por que existe**: as etiquetas de ação/bônus/reação (16/12/2026) resolveram
+  o *quanto custa*, mas não o *onde está* — ataque no topo da ficha, magia numa
+  seção recolhida, habilidade de classe em outra, dentro de 5.800px de rolagem.
+- **Por que mora no banner e não na ficha**: o banner aparece em **qualquer
+  aba** (Combate, Mapa, Campanha), que é onde o jogador está quando chega a vez
+  dele. Dentro da ficha seria mais uma seção pra rolar até.
+- **Só nome e um detalhe curto**, não a ficha de novo: duas cópias do mesmo
+  número divergem, e a ficha é a que manda. Medido a 375px: **262px aberto,
+  45px fechado**; o cabeçalho é o único alvo de toque, com 44px.
+- **Nada é chutado.** Linha de ataque sem `[etiqueta]` cai num grupo "Sem
+  etiqueta na ficha", NÃO no grupo "ação". Parece óbvio supor que todo ataque é
+  a ação de Atacar, mas o campo livre guarda também o que não é ataque (a ficha
+  do Gracewick tem "Impor as Mãos" ali, que é ação bônus). O grupo some sozinho
+  quando não sobra nada nele, então ele funciona como lista do que falta
+  etiquetar.
+- **Magia entra só se estiver preparada** e só se o tempo couber num turno:
+  "1 minuto" e "10 minutos" ficam de fora de propósito.
+- **Nome repetido no mesmo grupo é cortado**, guardando a linha do ataque (a que
+  o jogador escreveu, com os números dele): ficha antiga digitou a habilidade de
+  classe à mão no campo de ataques e o catálogo traz a mesma. Em grupos
+  diferentes os dois ficam — é divergência de ficha, e esconder uma seria
+  escolher qual está certa.
+- Aberto por padrão, e o aparelho lembra se você fechar
+  (`mesa-painel-turno` no localStorage, igual à vista do Quadro).
+
 ## Inventário, magias e baú do grupo (02/10/2026, migration `0026`)
 
 O Daniel pediu "o que falta pra ficar completo" e escolheu inventário + magias. Três peças:

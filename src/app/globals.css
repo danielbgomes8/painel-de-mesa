@@ -1970,6 +1970,95 @@ body:has(.desfazerbarra) .proximoturno {
   cursor: default;
 }
 
+/* ---------- painel do turno (PainelDoTurno), logo abaixo do "É a sua vez!" ----------
+   Índice do que dá pra fazer agora, montado dos ataques, das magias preparadas
+   e das habilidades de classe. Só nome: a 375px, uma lista com acerto e dano de
+   tudo passaria de uma tela, e a ficha logo abaixo já tem o texto inteiro.
+   Altura medida a 375px na ficha do Daniel Gracewick (Paladino 3, 14 linhas):
+   ~360px aberto, 44px fechado. */
+.turnopcoes {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: -8px 0 16px;
+  overflow: hidden;
+}
+.turnopcoes-cab {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.turnopcoes-cab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.turnopcoes-qtd {
+  margin-left: auto;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.turnopcoes-corpo {
+  padding: 0 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.turnopcoes-titulo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.turnopcoes-sem {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.turnopcoes-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.turnopcoes-lista li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.turnopcoes-icone {
+  flex: none;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.turnopcoes-det {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* ---------- modo telão ---------- */
 /* No telão a folga do corpo da página não serve: ela empurrava o conteúdo
    pra fora da tela cheia da TV e deixava a página rolando 84px à toa. */
