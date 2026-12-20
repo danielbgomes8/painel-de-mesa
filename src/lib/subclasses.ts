@@ -311,7 +311,7 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
     nome: "Magias do Corruptor",
     nomeOriginal: "Fiend Spells",
     descricao:
-      "Sempre preparadas, conforme o nível de Bruxo: 3 — Mãos Flamejantes, Comando, Raio Ardente, Sugestão; 5 — Bola de Fogo, Nuvem Fétida; 7 — Escudo de Fogo, Muralha de Fogo; 9 — Missão, Praga de Insetos.",
+      "Sempre preparadas, conforme o nível de Bruxo: 3 — Mãos flamejantes, Comando, Raio ardente, Sugestão; 5 — Bola de fogo, Nuvem fedorenta; 7 — Escudo de fogo, Muralha de fogo; 9 — Missão, Praga de insetos.",
   },
   {
     subclasse: "bruxo-patrono-corruptor",
@@ -358,7 +358,7 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
     nome: "Magias do Domínio da Vida",
     nomeOriginal: "Life Domain Spells",
     descricao:
-      "Sempre preparadas, conforme o nível de Clérigo: 3 — Auxílio, Bênção, Curar Ferimentos, Restauração Menor; 5 — Palavra Curativa em Massa, Reviver; 7 — Aura da Vida, Proteção contra a Morte; 9 — Restauração Maior, Curar Ferimentos em Massa.",
+      "Sempre preparadas, conforme o nível de Clérigo: 3 — Ajuda, Bênção, Curar ferimentos, Restauração menor; 5 — Palavra de cura em massa, Revivificar; 7 — Aura de vida, Proteção contra a morte; 9 — Restauração maior, Curar ferimentos em massa.",
   },
   {
     subclasse: "clerigo-dominio-da-vida",
@@ -397,7 +397,7 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
     nome: "Magias do Círculo da Terra",
     nomeOriginal: "Circle of the Land Spells",
     descricao:
-      "A cada descanso longo você escolhe um tipo de terra e fica com as magias dela preparadas, até o seu nível. Árido: 3 — Borrão, Mãos Flamejantes, Raio de Fogo; 5 — Bola de Fogo; 7 — Definhar; 9 — Muralha de Pedra. Polar: 3 — Nuvem de Neblina, Imobilizar Pessoa, Raio de Gelo; 5 — Tempestade de Granizo; 7 — Tempestade de Gelo; 9 — Cone de Frio. Temperado: 3 — Passo Nebuloso, Toque Chocante, Sono; 5 — Relâmpago; 7 — Liberdade de Movimento; 9 — Passo Arbóreo. Tropical: 3 — Respingo Ácido, Raio da Enfermidade, Teia; 5 — Nuvem Fétida; 7 — Metamorfose; 9 — Praga de Insetos.",
+      "A cada descanso longo você escolhe um tipo de terra e fica com as magias dela preparadas, até o seu nível. Árido: 3 — Borrão, Mãos flamejantes, Raio de fogo; 5 — Bola de fogo; 7 — Definhar; 9 — Muralha de pedra. Polar: 3 — Névoa, Imobilizar pessoa, Raio de gelo; 5 — Sleet Storm; 7 — Tempestade de gelo; 9 — Cone de frio. Temperado: 3 — Passo nebuloso, Toque chocante, Sono; 5 — Relâmpago; 7 — Liberdade de movimento; 9 — Tree Stride. Tropical: 3 — Respingo ácido, Raio nauseante, Teia; 5 — Nuvem fedorenta; 7 — Metamorfose; 9 — Praga de insetos.",
   },
   {
     subclasse: "druida-circulo-da-terra",
@@ -455,7 +455,7 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
     nome: "Magias Dracônicas",
     nomeOriginal: "Draconic Spells",
     descricao:
-      "Sempre preparadas, conforme o nível de Feiticeiro: 3 — Alterar-se, Orbe Cromático, Comando, Sopro do Dragão; 5 — Medo, Voo; 7 — Olho Arcano, Enfeitiçar Monstro; 9 — Lenda e Tradição, Convocar Dragão.",
+      "Sempre preparadas, conforme o nível de Feiticeiro: 3 — Alterar-se, Orbe cromática, Comando, Sopro do dragão; 5 — Medo, Voo; 7 — Olho arcano, Enfeitiçar monstro; 9 — Conhecimento lendário, Summon Dragon.",
   },
   {
     subclasse: "feiticeiro-feiticaria-draconica",
@@ -687,7 +687,7 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
     nome: "Magias do Juramento de Devoção",
     nomeOriginal: "Oath of Devotion Spells",
     descricao:
-      "Sempre preparadas, conforme o nível de Paladino: 3 — Proteção contra o Bem e o Mal, Escudo da Fé; 5 — Auxílio, Zona da Verdade; 9 — Facho de Esperança, Dissipar Magia; 13 — Liberdade de Movimento, Guardião da Fé; 17 — Comunhão, Chama Divina.",
+      "Sempre preparadas, conforme o nível de Paladino: 3 — Proteção contra o bem e o mal, Escudo da fé; 5 — Ajuda, Zona da verdade; 9 — Farol de esperança, Dissipar magia; 13 — Liberdade de movimento, Guardião da fé; 17 — Comunhão, Coluna de chamas.",
   },
   {
     subclasse: "paladino-juramento-de-devocao",

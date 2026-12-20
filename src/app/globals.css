@@ -5628,6 +5628,29 @@ input.fj-score:focus-visible {
   flex-direction: column;
   gap: 8px;
 }
+/* Aviso das magias que a subclasse dá de graça, no topo do painel de adicionar
+   magia. Fica em destaque porque é a resposta pronta pra uma coisa que o
+   jogador teria de digitar à mão e lembrar de marcar "sempre preparada". */
+.mg-subclasse {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface2);
+}
+.mg-subclasse-txt {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.mg-subclasse .btn {
+  align-self: flex-start;
+}
+
 .mg-busca {
   display: flex;
   gap: 6px;

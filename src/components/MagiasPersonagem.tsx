@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { AlterarListas, MagiaPersonagem, Personagem } from "@/lib/tipos";
+import type { AlterarListas, ClassePersonagem, MagiaPersonagem, Personagem } from "@/lib/tipos";
 import { acharIgual } from "@/lib/inventario";
 import { acaoDoTempoDeMagia } from "@/lib/acoes";
 import { EtiquetaAcao } from "@/components/EtiquetaAcao";
@@ -24,6 +24,8 @@ import {
   rotuloDeNivel,
 } from "@/lib/magias";
 import { NOME_CLASSE } from "@/lib/classesNomes";
+import { faltasDeSubclasse, porMagiasDaSubclasse } from "@/lib/magiasDeSubclasse";
+import { subclassePorId } from "@/lib/subclasses";
 import { efeitosDeCa } from "@/lib/regras";
 import { CampoTexto } from "@/components/CampoTexto";
 import { CampoTextoAdiado } from "@/components/CampoTextoAdiado";
@@ -397,7 +399,9 @@ export function MagiasPersonagem({
           (adicionando ? (
             <AdicionarMagia
               magias={magias}
+              classes={Array.isArray(p.classes) ? p.classes : []}
               aoAdicionar={(m) => void gravarLista((f) => ({ magias: [...normalizarMagias(f.magias), m] }))}
+              aoTransformar={(fazer) => void gravarLista((f) => ({ magias: fazer(normalizarMagias(f.magias)) }))}
               aoFechar={() => setAdicionando(false)}
             />
           ) : (
@@ -414,11 +418,19 @@ export function MagiasPersonagem({
  *  do AGENTS.md sobre listas no celular) ou cadastro à mão. */
 function AdicionarMagia({
   magias,
+  classes,
   aoAdicionar,
+  aoTransformar,
   aoFechar,
 }: {
   magias: MagiaPersonagem[];
+  /** Pra saber o que a subclasse de cada classe concede, e em que nível. */
+  classes: ClassePersonagem[];
   aoAdicionar: (m: MagiaPersonagem) => void;
+  /** Muda a lista inteira de uma vez, sobre a versão FRESCA do banco — é assim
+   *  que as magias da subclasse entram sem atropelar o que outro aparelho
+   *  gravou nesse meio-tempo (ver "Corrida de escrita" em `fichas.md`). */
+  aoTransformar: (fazer: (lista: MagiaPersonagem[]) => MagiaPersonagem[]) => void;
   aoFechar: () => void;
 }) {
   const { catalogo, falhou, tentarDeNovo } = useCatalogoMagias(true);
@@ -440,19 +452,58 @@ function AdicionarMagia({
   function adicionarDoCatalogo(m: MagiaCatalogo) {
     if (!catalogo) return;
     aoAdicionar(catalogo.magiaDoCatalogo(m));
-    setRecemAdicionada(m.nome);
+    setRecemAdicionada(`${m.nome} entrou na lista.`);
+  }
+
+  /** O que a subclasse concede e ainda não está na lista. Só dá pra calcular
+   *  com o catálogo na mão (o nome na tela é o dele), por isso mora aqui dentro
+   *  e não no cabeçalho da seção: o catálogo pesa ~340 KB e só baixa quando
+   *  este painel abre — ver `useCatalogoMagias`. */
+  const faltas = useMemo(
+    () => (catalogo ? faltasDeSubclasse(magias, classes, catalogo) : []),
+    [catalogo, magias, classes],
+  );
+
+  /** Põe as magias de UMA subclasse — não as de todas. Num multiclasse com duas
+   *  pendências, cada botão resolve a sua, que é o que o texto dele promete. */
+  function porDaSubclasse(id: string) {
+    const quais = faltas.find((f) => f.subclasse === id);
+    if (!catalogo || !quais) return;
+    aoTransformar((lista) => porMagiasDaSubclasse(lista, id, quais.nivel, catalogo));
+    const nomes = quais.faltam.map((m) => m.nome);
+    setRecemAdicionada(
+      nomes.length === 1
+        ? `${nomes[0]} entrou na lista, sempre preparada.`
+        : `${nomes.join(", ")} entraram na lista, sempre preparadas.`,
+    );
   }
 
   function adicionarManual() {
     const n = nomeManual.trim();
     if (!n) return;
     aoAdicionar(magiaNova(n, nivelManual));
-    setRecemAdicionada(n);
+    setRecemAdicionada(`${n} entrou na lista.`);
     setNomeManual("");
   }
 
   return (
     <div className="mg-adicionar">
+      {faltas.map((f) => {
+        const sub = subclassePorId(f.subclasse);
+        return (
+          <div key={f.subclasse} className="mg-subclasse">
+            <p className="mg-subclasse-txt">
+              <strong>{sub ? sub.nome : "A sua subclasse"}</strong> deixa{" "}
+              {f.faltam.length === 1 ? "1 magia" : `${f.faltam.length} magias`} sempre preparada
+              {f.faltam.length === 1 ? "" : "s"}, que não conta
+              {f.faltam.length === 1 ? "" : "m"} no seu limite: {f.faltam.map((m) => m.nome).join(", ")}.
+            </p>
+            <button type="button" className="btn" onClick={() => porDaSubclasse(f.subclasse)}>
+              + pôr {f.faltam.length === 1 ? "essa magia" : "essas magias"} na lista
+            </button>
+          </div>
+        );
+      })}
       <div className="mg-busca">
         <input
           type="search"
@@ -523,7 +574,7 @@ function AdicionarMagia({
       )}
       {recemAdicionada && (
         <p className="empty-note" role="status" aria-live="polite">
-          {recemAdicionada} entrou na lista.
+          {recemAdicionada}
         </p>
       )}
 

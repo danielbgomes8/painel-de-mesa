@@ -251,6 +251,55 @@ teste que abre `FichaClasse.tsx`, `MagiasPersonagem.tsx` e
 `InventarioPersonagem.tsx` e confere que cada `<h4>` ainda existe — renomear na
 tela sem mexer aqui faria o aviso sumir calado.
 
+## Magias que a subclasse dá de graça (20/12/2026, sem migration)
+
+O Daniel subiu a ficha pra Juramento de Devoção e pediu "coloca as magias do
+juramento pra me ajudar a organizar". A tabela já estava no app, mas só como
+TEXTO dentro da característica: pra a magia entrar no contador de preparadas e
+no painel do turno, ele teria de digitar as duas à mão e lembrar de marcar
+"sempre preparada". Hoje o painel de "+ magia" abre com um bloco que diz o que
+o juramento dá e põe tudo de uma vez (`lib/magiasDeSubclasse.ts`, testada em
+`magiasDeSubclasse.test.ts`).
+
+- **Quatro subclasses das doze dão magia**: Juramento de Devoção (Paladino),
+  Domínio da Vida (Clérigo), Patrono Corruptor (Bruxo) e Feitiçaria Dracônica
+  (Feiticeiro). O Paladino é meio-conjurador e por isso ganha em 3/5/9/13/17;
+  os outros três, em 3/5/7/9.
+- **O Círculo da Terra ficou de fora de propósito.** As magias dele dependem do
+  terreno escolhido a cada descanso longo, então não são "sempre preparadas"
+  fixas: um botão que gravasse as quatro listas daria uma ficha errada. Seguem
+  no texto da característica. Se um dia valer a pena, o caminho é um seletor de
+  terreno — não uma linha na tabela.
+- **A chave da tabela é o nome em INGLÊS**, e o nome em português sai do
+  catálogo de magias. Isso não é preciosismo: eu tinha escrito os textos das
+  características traduzindo à mão, e **cinco** nomes não batiam com a lista do
+  app — "Auxílio" onde o catálogo diz "Ajuda", "Facho de Esperança" onde ele diz
+  "Farol de esperança", "Chama Divina" onde ele diz "Coluna de chamas", e mais
+  duas no Círculo da Terra. O jogador procurava e não achava. Os cinco textos
+  foram alinhados ao catálogo no mesmo PR. **Não traduza nome de magia à mão:
+  pegue do catálogo.** O próprio teste pegou um sexto caso enquanto eu escrevia
+  (eu tinha posto "Abençoar"; o catálogo diz "Bênção").
+- **O catálogo é PASSADO, não importado.** `magiasSrd.ts` pesa ~340 KB e só
+  baixa quando a lista de magias abre (`useCatalogoMagias`). Um `import` em
+  `magiasDeSubclasse.ts` jogaria esse peso no pacote que todo celular da mesa
+  baixa na abertura. Por isso as funções recebem o catálogo de fora, como
+  `buscarMagias` já fazia — e por isso o bloco mora dentro do painel de
+  adicionar magia, que é onde o catálogo existe, e não no cabeçalho da seção.
+- **Não mexe no que já está lá.** Magia que o jogador digitou à mão fica como
+  está, inclusive sem o "sempre" marcado: a descrição pode ser dele. O botão só
+  acrescenta o que falta, e some quando não falta mais nada.
+- **Grava sobre a versão fresca do banco** (`aoTransformar` → `gravarLista`),
+  não sobre a lista que está na tela — é a mesma regra da "Corrida de escrita"
+  logo abaixo.
+- Num multiclasse, cada classe ganha o seu bloco e o seu botão, e magia que duas
+  subclasses dão (Comando é do Corruptor e da Dracônica, Ajuda é do Domínio e do
+  Juramento) entra uma vez só.
+- **Fonte**: `api.open5e.com/v2/classes/?document__key=srd-2024`, cruzada com a
+  transcrição 2024 da aidedd.org, que bate linha a linha nas cinco do Juramento
+  de Devoção. Os 57 nomes foram conferidos um a um contra o catálogo de magias,
+  e um teste tranca isso — se a regeração do catálogo mudar um nome em inglês, a
+  suíte acusa em vez de a magia entrar na ficha sem escola nem tempo.
+
 ## Inventário, magias e baú do grupo (02/10/2026, migration `0026`)
 
 O Daniel pediu "o que falta pra ficar completo" e escolheu inventário + magias. Três peças:
