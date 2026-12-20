@@ -153,6 +153,20 @@
   é descartado como observação, então "Espada Longa (1 mão)" e "(2 mãos)" viravam
   dois botões 🎲 idênticos. Use "Espada Longa, uma mão: +7, 1d8+5 …".
 
+- **Atalhos da ficha presos no topo** (`.fichaatalhos`, 20/12/2026, **sem
+  migration**, só CSS): a fileira ⚔⏳✨🔮🎒 já existia, mas rolava junto com a
+  ficha — e a ficha do jogador passa de 5.800px a 375px (medido na do Daniel
+  Gracewick, Paladino 3), então depois de rolar até as condições ela sumia e
+  só voltava rolando tudo pro topo, bem na hora do turno. Hoje fica presa a
+  40px (altura das abas). **A armadilha que custou a descoberta**: `.card`
+  tinha `overflow: hidden`, o que faz do cartão um contêiner de rolagem e
+  **mata o `position: sticky` de qualquer filho** — o `sticky` não dava erro
+  nenhum, simplesmente não grudava. Virou `overflow: clip`, que recorta o
+  canto arredondado igual sem criar contêiner de rolagem. Antes de pôr
+  `sticky` em qualquer coisa dentro de um cartão, confira o `overflow` dos
+  pais. O `scroll-margin-top` do `.alvo-atalho` subiu de 56px pra 100px (as
+  abas mais a fileira), senão o pulo joga o título embaixo da própria fileira.
+
 ## Inventário, magias e baú do grupo (02/10/2026, migration `0026`)
 
 O Daniel pediu "o que falta pra ficar completo" e escolheu inventário + magias. Três peças:
