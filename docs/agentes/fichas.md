@@ -224,6 +224,33 @@ de subclasse, agrupados pelo que cada coisa custa no turno.
 - Aberto por padrão, e o aparelho lembra se você fechar
   (`mesa-painel-turno` no localStorage, igual à vista do Quadro).
 
+## Seção da ficha que o app passou a montar sozinho (20/12/2026, sem migration)
+
+A ficha completa (migration 0012) é um caderno livre de propósito. Só que o app
+foi ganhando partes calculadas com os MESMOS títulos — "Habilidades de
+<classe>" (catálogo da classe), "Magias" (migration 0026), "Inventário e
+moedas" — e quem cadastrou a seção à mão antes disso ficou com a mesma coisa
+duas vezes na ficha. Em 20/12/2026, **os seis personagens da Forgotten Realms**
+tinham uma "Habilidades de <classe>" escrita à mão, e o Gracewick tinha também
+uma "Magias".
+
+Hoje a seção nessa situação ganha uma etiqueta "também no app" no cabeçalho e,
+aberta, uma linha dizendo onde está a versão que o app monta
+(`lib/secoesRepetidas.ts`, testada em `secoesRepetidas.test.ts`).
+
+**Só avisa — não apaga, não esconde.** Foi decisão: seção de mesmo nome quase
+sempre tem junto algo que o app NÃO monta. A "Magias" do Gracewick carrega as
+notas táticas dele ("com uma Bárbara e um Monge no grupo, Bless é a de maior
+proveito"), e a "Habilidades de Bruxo" do Umberto tem o Pacto do Vestígio, que é
+Unearthed Arcana e nunca vai sair de catálogo nenhum. Apagar por conta própria
+levaria isso junto. Quem decide é o dono da ficha, no botão de remover que o
+modo edição já tem.
+
+**A lista de títulos é uma cópia do que os componentes desenham**, então há um
+teste que abre `FichaClasse.tsx`, `MagiasPersonagem.tsx` e
+`InventarioPersonagem.tsx` e confere que cada `<h4>` ainda existe — renomear na
+tela sem mexer aqui faria o aviso sumir calado.
+
 ## Inventário, magias e baú do grupo (02/10/2026, migration `0026`)
 
 O Daniel pediu "o que falta pra ficar completo" e escolheu inventário + magias. Três peças:

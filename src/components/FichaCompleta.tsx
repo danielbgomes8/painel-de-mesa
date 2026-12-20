@@ -6,6 +6,7 @@ import { CampoTexto } from "@/components/CampoTexto";
 import { CampoTextoAdiado } from "@/components/CampoTextoAdiado";
 import { BotaoRemover } from "@/components/BotaoRemover";
 import { SecaoRecolhivel } from "@/components/SecaoRecolhivel";
+import { parteDoAppComMesmoNome, partesQueOAppMonta } from "@/lib/secoesRepetidas";
 
 function atualizarSecao(secoes: SecaoFicha[], i: number, mudanca: Partial<SecaoFicha>): SecaoFicha[] {
   return secoes.map((s, idx) => (idx === i ? { ...s, ...mudanca } : s));
@@ -85,6 +86,12 @@ export function FichaCompleta({
 
   const vazia = secoes.length === 0 && !epiteto;
 
+  // Seção escrita à mão com o mesmo nome de uma parte que o app passou a montar
+  // sozinho (ver `lib/secoesRepetidas.ts`). Só avisa: o que fica é escolha do
+  // dono da ficha, porque seção de mesmo nome quase sempre tem junto algo que o
+  // app não monta (nota tática, regra de Unearthed Arcana...).
+  const partesDoApp = partesQueOAppMonta(p.classes ?? []);
+
   return (
     <div className="fichacompleta">
       {editavel && (
@@ -139,6 +146,11 @@ export function FichaCompleta({
               <>
                 <h4>{secao.titulo}</h4>
                 {secao.subtitulo && <span className="fc-sub">{secao.subtitulo}</span>}
+                {parteDoAppComMesmoNome(secao.titulo, partesDoApp) && (
+                  <span className="fc-repetida" title="O app também monta esta parte">
+                    também no app
+                  </span>
+                )}
               </>
             )
           }
@@ -152,6 +164,17 @@ export function FichaCompleta({
             )
           }
         >
+          {(() => {
+            const parte = parteDoAppComMesmoNome(secao.titulo, partesDoApp);
+            if (!parte) return null;
+            return (
+              <p className="fc-repetidaaviso">
+                O app monta esta parte sozinho, {parte.onde}. O que está escrito aqui pode ser o mesmo
+                conteúdo duas vezes — confira e, se for, apague esta seção em “editar ficha”. Se tiver
+                alguma coisa que o app não traz (uma nota sua, uma regra de fora do SRD), guarde-a aqui.
+              </p>
+            );
+          })()}
           {secao.tipo === "texto" ? (
             modoEdicao ? (
               <CampoTextoAdiado

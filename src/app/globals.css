@@ -1736,6 +1736,31 @@ body:has(.desfazerbarra) .proximoturno {
   margin-right: 6px;
 }
 
+/* Seção da ficha completa que tem o mesmo nome de uma parte que o app monta
+   sozinho (ver lib/secoesRepetidas.ts). Discreto de propósito: é um aviso, não
+   um erro — o jogador é quem decide o que fica. */
+.fc-repetida {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 1px 7px;
+  margin-left: 6px;
+}
+.fc-repetidaaviso {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin: 0 0 10px;
+}
+
 .fc-tag {
   font-size: 10.5px;
   letter-spacing: 0.04em;
