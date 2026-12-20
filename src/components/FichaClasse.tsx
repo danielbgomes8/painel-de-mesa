@@ -194,15 +194,20 @@ export function FichaClasse({
                       ))}
                     </select>
                   )}
-                  {/* Só aparece pra classe que tem subclasse no app (hoje, Monge):
-                      as outras seguem cadastradas à mão na ficha completa. */}
+                  {/* Desde 20/12/2026 as 12 classes base têm pelo menos a do SRD
+                      2024, então o seletor aparece sempre. Subclasse que o SRD
+                      não publica (Grande Antigo, Domínio da Luz…) segue
+                      cadastrada à mão na ficha completa — é o que a opção vazia
+                      quer dizer. A condição fica: subclasse de terceiros entra e
+                      sai do catálogo, e classe sem nenhuma não pode ganhar um
+                      seletor vazio. */}
                   {subclassesDaClasse(c.classe).length > 0 && (
                     <select
                       aria-label="subclasse"
                       value={c.subclasse ?? ""}
                       onChange={(e) => patchClasse(i, { subclasse: e.target.value || null })}
                     >
-                      <option value="">sem subclasse no app</option>
+                      <option value="">subclasse: cadastrada à mão</option>
                       {subclassesDaClasse(c.classe).map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.nome}
