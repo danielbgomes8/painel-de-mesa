@@ -7,6 +7,7 @@ import { tirarPecasDasFichas } from "@/lib/pecasNoBanco";
 import { slugUnico } from "@/lib/sala";
 import { turnoAposRemover } from "@/lib/regras";
 import { ecoAtrasado } from "@/lib/ecoAtrasado";
+import { linhaCompleta } from "@/lib/eventoDoTempoReal";
 import { linhasParaInserir, type Backup } from "@/lib/backup";
 import {
   empilhar,
@@ -537,10 +538,13 @@ export function useSala(codigo: string): Sala {
             // Ficha com escrita nossa em voo: o evento é o eco de uma escrita anterior (ou de outro aparelho)
             // e apagaria da tela o que a pessoa acabou de fazer; a releitura do fim da fila traz tudo.
             if (cadeiaDeEscritaRef.current.has(novo.id)) return atual;
+            const local = atual.find((p) => p.id === novo.id);
             // Evento que chegou atrasado (mais velho que a linha que a tela já tem) apagaria o mais novo.
-            if (ecoAtrasado(atual.find((p) => p.id === novo.id), novo)) return atual;
+            if (ecoAtrasado(local, novo)) return atual;
             const semEle = atual.filter((p) => p.id !== novo.id);
-            return ordenar([...semEle, novo]);
+            // Juntar, não trocar: o evento vem SEM a coluna grande que o UPDATE não mudou
+            // (`ficha_secoes`, `magias`) — ver `lib/eventoDoTempoReal.ts`.
+            return ordenar([...semEle, linhaCompleta(local, novo)]);
           });
         },
       )

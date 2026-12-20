@@ -79,6 +79,42 @@ describe("useSala: abrir a sala", () => {
   });
 });
 
+describe("useSala: coluna grande que o eco não traz", () => {
+  /** O Postgres não repete, no eco de um UPDATE, o valor de uma coluna grande
+   *  que o UPDATE não mudou (ver `lib/eventoDoTempoReal.ts`). Antes disto, o
+   *  Mestre mudar um PV fazia a ficha completa e a lista de magias sumirem da
+   *  tela dos outros até alguém recarregar a página. */
+  it("o Mestre muda o PV: a ficha completa e as magias continuam na tela", async () => {
+    bd.colunasGrandes("characters", ["ficha_secoes", "magias"]);
+    const t = ficha("thorgrim", "Thorgrim Martelo de Pedra", {
+      hp: 35,
+      ficha_secoes: [{ titulo: "Características" }, { titulo: "Equipamento" }],
+      magias: [{ nome: "Bênção" }, { nome: "Curar ferimentos" }],
+    });
+    const { result } = await abrir();
+
+    bd.comoOutroAparelho("characters", (l) => l.id === t.id, { hp: 20 });
+
+    await waitFor(() => expect(result.current.personagens[0].hp).toBe(20));
+    expect(result.current.personagens[0].ficha_secoes).toHaveLength(2);
+    expect(result.current.personagens[0].magias).toHaveLength(2);
+  });
+
+  it("quando a coluna grande MUDA de verdade, o valor novo entra — inclusive vazio", async () => {
+    bd.colunasGrandes("characters", ["ficha_secoes", "magias"]);
+    const t = ficha("thorgrim", "Thorgrim Martelo de Pedra", {
+      ficha_secoes: [{ titulo: "Características" }],
+      magias: [{ nome: "Bênção" }],
+    });
+    const { result } = await abrir();
+
+    bd.comoOutroAparelho("characters", (l) => l.id === t.id, { magias: [], ficha_secoes: [{ titulo: "Nova" }] });
+
+    await waitFor(() => expect(result.current.personagens[0].magias).toEqual([]));
+    expect(result.current.personagens[0].ficha_secoes).toEqual([{ titulo: "Nova" }]);
+  });
+});
+
 describe("useSala: escrever sem atropelar outro celular", () => {
   it("dano manda só as colunas que mudaram: a nota que outro celular acabou de gravar fica", async () => {
     const t = ficha("tiberio", "Tibério Vaz", { hp: 20, hp_max: 20 });

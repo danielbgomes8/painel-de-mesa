@@ -340,6 +340,34 @@ O Daniel pediu "o que falta pra ficar completo" e escolheu inventário + magias.
   entraram depois, ver abaixo): backup do baú dentro do botão "backup" do app (ele entra no backup bruto diário,
   `TABELAS_COM_SALA`, como o Quadro).
 
+## A coluna grande que o tempo real não traz (20/12/2026, sem migration)
+
+**Sintoma**: o Daniel escolhe a subclasse na ficha e, uns 200 ms depois, a ficha completa inteira vira "Nada cadastrado
+ainda — toque em 'editar ficha' pra começar" e a lista de magias fica vazia. Nada se perde no banco; recarregar a
+página traz tudo de volta. Acontecia também **a cada dano que o Mestre aplicasse**, na tela de todo mundo menos na de
+quem escreveu — essa ignora o próprio eco (ver "Corrida de escrita", item 2), e foi por isso que demorou a aparecer.
+
+**Causa**: valor que não cabe confortavelmente na linha (jsonb ou texto de uns 2 KB pra cima) o Postgres guarda fora
+dela, numa área à parte ("TOAST"). Quando um UPDATE não encosta nessa coluna, a replicação — de onde saem os eventos
+de tempo real — **não repete o valor**: o evento chega **sem a coluna**, não com ela vazia. O `useSala` trocava a
+pessoa da tela pela linha que chegou, e as colunas ausentes sumiam.
+
+Medido na ficha do Thorgrim (sala `forgotten-realms`), com um UPDATE só de `classes`: chegaram **50 das 52 colunas** —
+faltaram `ficha_secoes` (5,3 KB) e `magias` (1,9 KB).
+
+**Correção**: `lib/eventoDoTempoReal.ts` (`linhaCompleta`) — **juntar, não trocar**. Coluna que não veio é coluna que
+não mudou, então o que a tela já tem continua valendo; coluna que mudou de verdade vem no evento, inclusive vazia ou
+nula, e entra por cima. Testado nos dois níveis: a função pura em `eventoDoTempoReal.test.ts` e a costura com o banco
+em `useSala.test.ts` ("coluna grande que o eco não traz"), onde o `BancoFalso` ganhou `colunasGrandes(tabela, colunas)`
+pra imitar o Postgres.
+
+**Não adianta `replica identity full`**: aquilo muda o que vem em `old`, não em `new`.
+
+**Só `characters` precisa disto, e isso foi medido** — das 28 tabelas que o app escuta, nenhuma outra tem coluna grande
+que um UPDATE parcial alcance. `cena_nevoa.dados` chega a 6,9 KB mas a tabela só recebe insert e delete; nenhuma outra
+passa de 1,5 KB nas duas salas reais. Ao criar coluna jsonb ou de texto que possa crescer, confira se a tabela recebe
+UPDATE parcial — se receber, ela precisa do mesmo cuidado.
+
 ## Corrida de escrita da ficha (02/10/2026) — LEIA antes de mexer em `atualizarPersonagem`
 
 O robô do inventário perdia item/magia adicionado em sequência (2 de 3 salvavam). Era um defeito antigo do app, que o

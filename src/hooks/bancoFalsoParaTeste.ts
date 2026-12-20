@@ -14,7 +14,9 @@
  *   aviso de tempo real chegar (`avisar: false` = o aviso ainda não chegou);
  * - `semRede = true`: todo pedido falha com o MESMO erro que o supabase-js dá
  *   quando a internet cai (`{ message: "TypeError: Failed to fetch", code: "" }`,
- *   conferido em docs/agentes/infra.md) — é ele que o `ehFalhaDeRede` reconhece.
+ *   conferido em docs/agentes/infra.md) — é ele que o `ehFalhaDeRede` reconhece;
+ * - `colunasGrandes(tabela, colunas)`: o eco de um UPDATE que não mexeu numa
+ *   coluna grande chega SEM ela, como no Postgres (ver `lib/eventoDoTempoReal.ts`).
  */
 
 type Linha = Record<string, unknown>;
@@ -240,7 +242,7 @@ export class BancoFalso {
       if (!onde(l)) continue;
       const velha = copia(l);
       Object.assign(l, copia(patch));
-      if (avisar) this.anunciar(tabela, "UPDATE", l, velha);
+      if (avisar) this.anunciar(tabela, "UPDATE", l, velha, Object.keys(patch));
     }
   }
 
@@ -267,8 +269,25 @@ export class BancoFalso {
     return null;
   }
 
-  private anunciar(tabela: string, evento: Evento, nova: Linha | null, velha: Linha | null): void {
-    const msg = { eventType: evento, new: copia(nova ?? {}), old: copia(velha ?? {}), table: tabela };
+  /** Colunas que o Postgres guarda fora da linha (TOAST) e NÃO repete no eco
+   *  de um UPDATE que não as mudou — ver `lib/eventoDoTempoReal.ts`. O teste
+   *  liga isto pra reproduzir o que o banco de verdade faz. */
+  private grandes: Record<string, string[]> = {};
+
+  /** "Nesta tabela, estas colunas são grandes": o eco de UPDATE que não mexer
+   *  nelas chega SEM elas, igual ao Postgres. */
+  colunasGrandes(tabela: string, colunas: string[]): void {
+    this.grandes[tabela] = colunas;
+  }
+
+  private anunciar(tabela: string, evento: Evento, nova: Linha | null, velha: Linha | null, mudadas?: string[]): void {
+    const nasCegas = copia(nova ?? {});
+    // Coluna grande que este UPDATE não mudou não vai no eco — o Postgres
+    // economiza e não repete o valor.
+    if (evento === "UPDATE" && mudadas) {
+      for (const c of this.grandes[tabela] ?? []) if (!mudadas.includes(c)) delete nasCegas[c];
+    }
+    const msg = { eventType: evento, new: nasCegas, old: copia(velha ?? {}), table: tabela };
     const ref = nova ?? velha ?? {};
     for (const canal of this.canais) {
       for (const i of canal.inscricoes) {
@@ -323,7 +342,7 @@ export class BancoFalso {
             // Sem "ignorar": a linha que já existe fica com as colunas mandadas.
             const velha = copia(existe);
             Object.assign(existe, copia(original));
-            this.anunciar(q.tabela, "UPDATE", existe, velha);
+            this.anunciar(q.tabela, "UPDATE", existe, velha, Object.keys(original));
             resultado.push(existe);
             continue;
           }
@@ -341,7 +360,7 @@ export class BancoFalso {
       for (const l of tabela.filter(passa)) {
         const velha = copia(l);
         Object.assign(l, copia(q.carga as Linha));
-        this.anunciar(q.tabela, "UPDATE", l, velha);
+        this.anunciar(q.tabela, "UPDATE", l, velha, Object.keys(q.carga as Linha));
         saida.push(l);
       }
     } else {
