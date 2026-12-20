@@ -192,6 +192,30 @@ export const SUBCLASSES: Subclasse[] = [
     fonte: "The Crooked Moon (Legends of Avantris) — fora do SRD",
     resumo: "Monge que carrega a peste: os golpes espalham praga, envenenam e somam dano necrótico.",
   },
+  {
+    id: "barbaro-caminho-da-arvore-do-mundo",
+    classe: "barbaro",
+    nome: "Caminho da Árvore do Mundo",
+    nomeOriginal: "Path of the World Tree",
+    fonte: "Player's Handbook 2024 — fora do SRD",
+    resumo: "A Fúria vira raiz e galho: PV temporário pro grupo, inimigo puxado pra perto e teleporte pela árvore.",
+  },
+  {
+    id: "bardo-colegio-da-lua",
+    classe: "bardo",
+    nome: "Colégio da Lua",
+    nomeOriginal: "College of the Moon",
+    fonte: "Forgotten Realms: Heroes of Faerûn — fora do SRD",
+    resumo: "Bardo das Ilhas Moonshae: a Inspiração some na sombra ou cura, e o luar vira arma e remédio.",
+  },
+  {
+    id: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nome: "Patrono Vestígio",
+    nomeOriginal: "Vestige Patron",
+    fonte: "Arcana Unleashed — fora do SRD",
+    resumo: "O patrono é um deus esquecido que anda junto: um companheiro que ataca, cura e troca de lugar com você.",
+  },
 ];
 
 /** Uma característica de subclasse. O formato é o mesmo de `HabilidadeClasse`
@@ -831,6 +855,172 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
     nomeOriginal: "Epidemic",
     descricao:
       "Ignora imunidade à condição Envenenado e acrescenta dano necrótico extra contra quem já está sob a Praga Miasmática. O valor desse dano não está nas fontes públicas; confira no livro.",
+  },
+
+  // ---------------------------------------------------------------------
+  // Fora do SRD — Caminho da Árvore do Mundo (Player's Handbook 2024).
+  // Conferido em duas fontes que batem entre si: a ficha que a mesa já
+  // tinha escrito e a página do Bárbaro 2024 do aidedd.org (20/12/2026),
+  // que traz o texto das quatro características com os números.
+  // ---------------------------------------------------------------------
+  {
+    subclasse: "barbaro-caminho-da-arvore-do-mundo",
+    classe: "barbaro",
+    nivel: 3,
+    nome: "Vitalidade da Árvore",
+    nomeOriginal: "Vitality of the Tree",
+    descricao:
+      "Duas coisas, as duas de graça. Ao entrar em Fúria você ganha PV temporários iguais ao seu nível de Bárbaro (3 no nível 3). E no começo de cada turno seu com a Fúria ativa, escolhe OUTRA criatura a até 3 m (10 pés) pra ganhar PV temporários: role um d6 pra cada ponto do seu bônus de dano de Fúria e some (+2 do nível 1 ao 8, então 2d6; +3 a partir do 9, 3d6). O que sobrar desses PV temporários some quando a Fúria acaba.",
+  },
+  {
+    subclasse: "barbaro-caminho-da-arvore-do-mundo",
+    classe: "barbaro",
+    nivel: 6,
+    nome: "Galhos da Árvore",
+    nomeOriginal: "Branches of the Tree",
+    acao: "reacao",
+    descricao:
+      "Com a Fúria ativa, quando uma criatura que você enxerga começa o turno a até 9 m (30 pés), você pode usar a Reação pra invocar galhos espectrais em volta dela: salvaguarda de Força CD 8 + seu modificador de Força + proficiência. Falhou, é puxada pra um espaço desocupado que você enxergue a até 1,5 m de você (ou pro espaço desocupado mais próximo), e você ainda pode zerar o Deslocamento dela até o fim do turno.",
+  },
+  {
+    subclasse: "barbaro-caminho-da-arvore-do-mundo",
+    classe: "barbaro",
+    nivel: 10,
+    nome: "Botas de Aríete",
+    nomeOriginal: "Battering Boots",
+    descricao:
+      "No seu turno, seu alcance é 3 m (10 pés) maior com qualquer arma corpo a corpo Pesada ou Versátil. E ao acertar com ela, você pode usar a maestria Empurrar ou Derrubar ALÉM da maestria que já estiver usando com a arma.",
+  },
+  {
+    subclasse: "barbaro-caminho-da-arvore-do-mundo",
+    classe: "barbaro",
+    nivel: 14,
+    nome: "Viagem pela Árvore",
+    nomeOriginal: "Travel along the Tree",
+    acao: "bonus",
+    descricao:
+      "Ao entrar em Fúria, e depois como ação bônus enquanto ela durar, você se teleporta até 18 m (60 pés) pra um espaço desocupado que enxergue. Uma vez por Fúria esse alcance vira 45 m (150 pés), e aí você leva junto até seis criaturas dispostas que estejam a até 3 m de você — cada uma aparece num espaço desocupado à sua escolha a até 3 m do destino.",
+  },
+
+  // ---------------------------------------------------------------------
+  // Fora do SRD — Colégio da Lua (Forgotten Realms: Heroes of Faerûn).
+  // ATENÇÃO: é a mais mal conferida das três. As fontes públicas que achei
+  // em 20/12/2026 (TheGamer e ScreenRant) são resenhas, não o texto do
+  // livro: confirmam o que cada característica FAZ, mas quase nenhum nome
+  // e quase nenhum número. Os nomes marcados com ⚠ vieram de wiki de fã e
+  // podem estar errados; o nível 10 ninguém publicou. Preferi deixar o
+  // buraco à mostra a inventar — ver docs/agentes/fichas.md.
+  // ---------------------------------------------------------------------
+  {
+    subclasse: "bardo-colegio-da-lua",
+    classe: "bardo",
+    nivel: 3,
+    nome: "Inspiração da Lua",
+    nomeOriginal: "Moon's Inspiration",
+    acao: "bonus",
+    descricao:
+      "A sua Inspiração de Bardo ganha duas opções. ⚠ Eclipse Inspirado: na MESMA ação bônus em que você dá o dado a alguém, você fica Invisível e se teleporta até 9 m (30 pés) pra um espaço desocupado que enxergue — a invisibilidade dura até o início do seu próximo turno e acaba antes se você atacar, causar dano ou conjurar. ⚠ Vitalidade Lunar: uma vez por turno, quando uma magia sua devolve PV a alguém, você gasta um dado de Inspiração e soma o que ele rolar à cura; o deslocamento dessa criatura também sobe 3 m até o fim do próximo turno dela. Os nomes das duas opções não aparecem nas fontes que consultei — o que elas fazem, sim.",
+  },
+  {
+    subclasse: "bardo-colegio-da-lua",
+    classe: "bardo",
+    nivel: 3,
+    nome: "Saber Primordial",
+    nomeOriginal: "Primal Lore",
+    descricao:
+      "Você aprende Druídico e um truque da lista de Druida: ele conta como magia de Bardo e NÃO ocupa vaga de truque, e pode ser trocado por outro truque de Druida a cada nível de Bardo. ⚠ Ganha também proficiência em uma perícia entre Lidar com Animais, Intuição, Medicina, Natureza, Percepção e Sobrevivência — essa parte da perícia só achei em wiki de fã. O nome da característica também não está confirmado.",
+  },
+  {
+    subclasse: "bardo-colegio-da-lua",
+    classe: "bardo",
+    nivel: 6,
+    nome: "Bênção do Luar",
+    nomeOriginal: "Blessing of Moonlight",
+    descricao:
+      "⚠ Uma versão mais forte de Raio de luar: você mesmo brilha e ilumina a área e, toda vez que um inimigo falha na salvaguarda contra ela, outra criatura à sua escolha recupera PV. Quantos PV, qual o alcance e quanto dura, as fontes públicas não dizem — confira no livro antes de usar em mesa.",
+  },
+  {
+    subclasse: "bardo-colegio-da-lua",
+    classe: "bardo",
+    nivel: 10,
+    nome: "⚠ falta a característica de nível 10",
+    descricao:
+      "Não achei, em nenhuma fonte pública, qual é a característica de nível 10 do Colégio da Lua — e preferi deixar o buraco anotado a inventar um nome e um número. Está no Forgotten Realms: Heroes of Faerûn; quando alguém olhar o livro, é só escrever aqui (src/lib/subclasses.ts).",
+  },
+  {
+    subclasse: "bardo-colegio-da-lua",
+    classe: "bardo",
+    nivel: 14,
+    nome: "Esplendor do Crepúsculo",
+    nomeOriginal: "Eventide's Splendor",
+    descricao:
+      "⚠ As duas opções da Inspiração da Lua melhoram: o Eclipse Inspirado passa a deixar Invisível também quem recebeu o dado, e a Vitalidade Lunar passa a rolar um d6 em vez de gastar um dado de Inspiração. O nome da característica vem de wiki de fã; o que ela faz está nas resenhas.",
+  },
+
+  // ---------------------------------------------------------------------
+  // Fora do SRD — Patrono Vestígio (Arcana Unleashed; saiu da Unearthed
+  // Arcana "Mystic Subclasses", de janeiro de 2026). Os números abaixo
+  // vêm da versão publicada, e batem com a ficha que a mesa já tinha
+  // escrito a partir do playtest — o que dá duas fontes que concordam.
+  // O que MUDOU do playtest pro livro: a resistência a dano desceu do
+  // nível 10 pro 6, o nível 10 virou o retorno do companheiro, e a forma
+  // grande virou o nível 14.
+  // ---------------------------------------------------------------------
+  {
+    subclasse: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nivel: 3,
+    nome: "Companheiro Vestígio",
+    nomeOriginal: "Vestige Companion",
+    descricao:
+      "O vestígio ganha corpo como Celestial, Ínfero ou Morto-vivo (você escolhe, e pode trocar depois de um descanso longo). É amigável a você e aos seus e age no SEU turno: sozinho só se Esquiva, mas uma ação bônus sua manda ele usar uma ação — se você estiver Incapacitado, ele age por conta própria sem esse limite. Você pode trocar um dos seus ataques pelo Golpe do Vestígio. A 0 PV ele some; 1 minuto de cerimônia o traz de volta com os PV cheios a até 1,5 m. Ação mágica dispensa ele pra um bolso dimensional, e outra o chama de volta a até 9 m.",
+  },
+  {
+    subclasse: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nivel: 3,
+    nome: "Vestígio — a ficha do companheiro",
+    nomeOriginal: "Vestige Companion (stat block)",
+    descricao:
+      "CA 13 + seu modificador de Carisma. PV 4 + 4 × seu nível de Bruxo (16 no nível 3). Deslocamento 1,5 m e voo 9 m pairando. FOR 1, DES 14, CON 10, INT 15, SAB 15, CAR 16. Resistência ao dano da forma — fogo (Ínfero), necrótico (Morto-vivo) ou radiante (Celestial) — e imune a Enfeitiçado, Amedrontado e Caído. Soma seu bônus de proficiência em qualquer teste ou salvaguarda dele. Golpe do Vestígio: usa o SEU modificador de ataque de magia, alcance 1,5 m ou 18 m, dano 1d6 + 3 + seu Carisma, do tipo da forma. Poder Divino, 1×/dia, ação bônus: Toque Curativo (Celestial — 2d8 + Carisma e encerra Cego, Surdo ou Envenenado), Troca Infernal (Ínfero — vocês dois trocam de lugar a até 18 m) ou Invocação Amaldiçoada (Morto-vivo — 1 minuto de Desvantagem nos ataques do alvo contra você e o vestígio).",
+  },
+  {
+    subclasse: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nivel: 3,
+    nome: "Magias do Vestígio",
+    nomeOriginal: "Vestige Spells",
+    descricao:
+      "Você escolhe UM domínio de Clérigo entre Vida, Luz, Trapaça e Guerra, e as magias de domínio dele viram magias de Bruxo pra você, sempre preparadas, conforme o seu nível de Bruxo alcança os níveis da tabela. Exemplo da fonte: Guerra, no nível 3, dá Clarão guiado, Arma mágica, Escudo da fé e Arma espiritual. O app NÃO põe essas magias sozinho como faz com as outras subclasses — ele teria que saber qual domínio você escolheu, e o botão de 'pôr as magias na lista' trabalha com uma tabela fixa por subclasse. Cadastre as quatro à mão em Magias e marque 'sempre preparada' em cada uma.",
+  },
+  {
+    subclasse: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nivel: 6,
+    nome: "Poder do Vestígio",
+    nomeOriginal: "Vestige Power",
+    descricao:
+      "O Poder Divino do companheiro volta no descanso curto ou longo, e também quando você usa a Astúcia Mágica. E enquanto você estiver a até 9 m dele, você ganha resistência aos mesmos tipos de dano que ele resiste.",
+  },
+  {
+    subclasse: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nivel: 10,
+    nome: "Retorno do Vestígio",
+    nomeOriginal: "Vestige Recovery",
+    acao: "reacao",
+    descricao:
+      "Quando o companheiro cai a 0 PV, você pode usar a Reação e gastar um espaço de Magia de Pacto pra ele voltar na hora com os PV cheios, aparecendo num espaço que você enxergue a até 9 m. Uma vez até o próximo descanso longo.",
+  },
+  {
+    subclasse: "bruxo-patrono-vestigio",
+    classe: "bruxo",
+    nivel: 14,
+    nome: "Semblante de Vida",
+    nomeOriginal: "Semblance of Life",
+    acao: "acao",
+    descricao:
+      "Ação mágica, com o companheiro a até 27 m: ele assume por 1 hora a forma de Espírito Celestial, Espírito Ínfero ou Espírito Morto-vivo, como se você tivesse conjurado a magia de invocação num espaço igual à metade do seu nível de Bruxo (arredondado pra baixo, no máximo 9). Você ganha PV temporários iguais aos PV dessa forma. Uma vez até o próximo descanso longo.",
   },
 ];
 

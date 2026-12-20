@@ -34,6 +34,19 @@ describe("tabela de magias de subclasse", () => {
     ]);
   });
 
+  /** O Patrono Vestígio DÁ magias sempre preparadas, mas só depois que o
+   *  jogador escolhe um domínio de Clérigo (Vida, Luz, Trapaça ou Guerra) —
+   *  e a tabela daqui é fixa por subclasse. Pôr uma das quatro listas
+   *  escolhendo pelo jogador seria dar magia errada pra três em cada quatro
+   *  fichas, então ele fica de fora e a característica na ficha manda
+   *  cadastrar à mão. As outras duas de fora do SRD não dão magia nenhuma. */
+  it("as subclasses de fora do SRD ficam de fora da tabela, cada uma por um motivo", () => {
+    for (const id of ["bruxo-patrono-vestigio", "bardo-colegio-da-lua", "barbaro-caminho-da-arvore-do-mundo", "monge-nevoa-pestilenta"]) {
+      expect(subclasseDaMagias(id), id).toBe(false);
+      expect(magiasDaSubclasseAte(id, 20, catalogo), id).toEqual([]);
+    }
+  });
+
   it("o Círculo da Terra fica de fora de propósito (as magias trocam a cada descanso longo)", () => {
     expect(subclasseDaMagias("druida-circulo-da-terra")).toBe(false);
     expect(magiasDaSubclasseAte("druida-circulo-da-terra", 20, catalogo)).toEqual([]);

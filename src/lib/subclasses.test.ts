@@ -11,6 +11,12 @@ import { habilidadesAte, habilidadesDoNivel, habilidadesMulticlasse } from "./cl
 import type { ClasseBase } from "./tipos";
 
 const NEVOA = "monge-nevoa-pestilenta";
+const ARVORE = "barbaro-caminho-da-arvore-do-mundo";
+const LUA = "bardo-colegio-da-lua";
+const VESTIGIO = "bruxo-patrono-vestigio";
+
+/** As de fora do SRD: a mesa pediu, e cada uma tem que dizer de onde saiu. */
+const FORA_DO_SRD = [NEVOA, ARVORE, LUA, VESTIGIO];
 
 describe("catálogo de subclasses", () => {
   it("toda característica aponta pra uma subclasse que existe, e da mesma classe", () => {
@@ -46,7 +52,47 @@ describe("catálogo de subclasses", () => {
   it("subclassesDaClasse só devolve as da classe pedida", () => {
     expect(subclassesDaClasse("monge").map((s) => s.id)).toContain(NEVOA);
     expect(subclassesDaClasse("barbaro").every((s) => s.classe === "barbaro")).toBe(true);
-    expect(subclassesDaClasse("barbaro").map((s) => s.id)).toEqual(["barbaro-caminho-do-furioso"]);
+    expect(subclassesDaClasse("barbaro").map((s) => s.id)).toEqual(["barbaro-caminho-do-furioso", ARVORE]);
+    expect(subclassesDaClasse("bardo").map((s) => s.id)).toEqual(["bardo-colegio-do-conhecimento", LUA]);
+    expect(subclassesDaClasse("bruxo").map((s) => s.id)).toEqual(["bruxo-patrono-corruptor", VESTIGIO]);
+    // A do SRD vem primeiro no seletor, sempre: é a que vale sem combinar nada.
+    for (const classe of ["barbaro", "bardo", "bruxo", "monge"] as ClasseBase[]) {
+      expect(subclassesDaClasse(classe)[0].fonte, `${classe}: a primeira do seletor`).toBe("SRD 2024");
+    }
+  });
+
+  it("subclasse de fora do SRD nunca se passa por SRD, e diz o livro", () => {
+    for (const id of FORA_DO_SRD) {
+      const s = subclassePorId(id)!;
+      expect(s, id).toBeDefined();
+      expect(s.fonte, `${s.nome} tem que dizer que está fora do SRD`).toContain("fora do SRD");
+      expect(s.fonte).not.toBe("SRD 2024");
+    }
+  });
+
+  it("as três novas têm característica em 3, 6, 10 e 14 — nenhum nível em branco na ficha", () => {
+    for (const id of [ARVORE, LUA, VESTIGIO]) {
+      const niveis = new Set(HABILIDADES_SUBCLASSE.filter((h) => h.subclasse === id).map((h) => h.nivel));
+      expect([...niveis].sort((a, b) => a - b), id).toEqual([3, 6, 10, 14]);
+    }
+  });
+
+  /** O que não foi conferido na fonte fica MARCADO na tela, não escondido:
+   *  o Colégio da Lua saiu de resenha e de wiki de fã, e a característica de
+   *  nível 10 ninguém publicou. Se alguém abrir o livro e preencher, é só
+   *  tirar o ⚠ — este teste existe pra ninguém apagar o aviso sem querer. */
+  it("Colégio da Lua: o que veio de wiki de fã está marcado com ⚠", () => {
+    const daLua = HABILIDADES_SUBCLASSE.filter((h) => h.subclasse === LUA);
+    const comAviso = daLua.filter((h) => `${h.nome} ${h.descricao}`.includes("⚠"));
+    expect(comAviso.length, "toda característica do Colégio da Lua devia estar marcada").toBe(daLua.length);
+    const dez = daLua.find((h) => h.nivel === 10)!;
+    expect(dez.descricao).toContain("Não achei");
+  });
+
+  it("Patrono Vestígio: a ficha avisa que o app não põe as magias do domínio sozinho", () => {
+    const magias = HABILIDADES_SUBCLASSE.find((h) => h.subclasse === VESTIGIO && h.nome === "Magias do Vestígio")!;
+    expect(magias).toBeDefined();
+    expect(magias.descricao).toContain("à mão");
   });
 
   it("id vazio ou desconhecido não quebra — devolve nada", () => {
