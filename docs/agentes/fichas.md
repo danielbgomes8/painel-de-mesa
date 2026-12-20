@@ -123,6 +123,43 @@
   só entra onde a descrição do SRD declara o custo, e a descrição em português
   **repete o custo em palavras** — há teste que confere as duas coisas juntas.
 
+- **Mais três subclasses de fora do SRD** (`src/lib/subclasses.ts`, 20/12/2026,
+  **sem migration**): as que os personagens da Forgotten Realms escolheram e
+  o seletor não tinha — **Caminho da Árvore do Mundo** (Bárbaro, da Brunhilda),
+  **Colégio da Lua** (Bardo, do Lino) e **Patrono Vestígio** (Bruxo, do
+  Umberto). Elas já estavam escritas à mão na ficha completa de cada um; o que
+  este trabalho fez foi pôr no seletor, com a fonte à mostra, e **o quanto cada
+  uma foi conferida é bem diferente — isso está escrito na própria descrição,
+  na tela, não só aqui**:
+  - **Caminho da Árvore do Mundo** (Player's Handbook 2024): a melhor das três.
+    Duas fontes que batem — a ficha que a mesa já tinha e a página do Bárbaro
+    2024 do `aidedd.org`, que traz o texto das quatro características com os
+    números. Sem ⚠ em nenhuma.
+  - **Patrono Vestígio** (Arcana Unleashed, saído da Unearthed Arcana "Mystic
+    Subclasses", jan/2026): números completos de uma fonte de fãs que
+    transcreve o livro, e que **batem com a ficha do Umberto**, escrita antes a
+    partir do playtest. Mudou do playtest pro livro: a resistência desceu do
+    nível 10 pro 6, o 10 virou o retorno do companheiro e a forma grande virou
+    o 14. Quem publica o Arcana Unleashed só uma fonte de fãs afirma — por isso
+    a `fonte` diz o livro e não a editora.
+  - **Colégio da Lua** (Forgotten Realms: Heroes of Faerûn): **a mais fraca**.
+    As fontes públicas que achei (TheGamer, ScreenRant) são resenhas: confirmam
+    o que cada característica FAZ e o nome da de nível 3 ("Moon's Inspiration"),
+    mas quase nenhum outro nome e quase nenhum número. Os nomes que vieram de
+    wiki de fã estão marcados com ⚠, e **a característica de nível 10 está
+    cadastrada como um buraco assumido** — "⚠ falta a característica de nível
+    10" —, porque nenhuma fonte pública a traz. Preferir o buraco ao chute é a
+    regra de ouro 4 aplicada; `subclasses.test.ts` **quebra se alguém apagar os
+    ⚠** sem ter conferido no livro.
+
+  **Nenhuma das três entra em `MAGIAS_DE_SUBCLASSE`**, e por motivos
+  diferentes: Bárbaro não conjura; o Colégio da Lua não dá magia de subclasse;
+  e o Patrono Vestígio **dá**, mas só depois que o jogador escolhe um domínio
+  de Clérigo (Vida, Luz, Trapaça ou Guerra) — e aquela tabela é fixa por
+  subclasse, então escolher por ele poria magia errada em três de cada quatro
+  fichas. A característica na tela manda cadastrar as quatro à mão e marcar
+  "sempre preparada". Travado em `magiasDeSubclasse.test.ts`.
+
 - **Vantagens & resistências** (`vantagens_resistencias`, migration `0011`):
   campo próprio na ficha, separado das Notas rápidas, só pra personagem de
   jogador. Antes isso ficava misturado em texto livre.
