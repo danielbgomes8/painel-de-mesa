@@ -434,7 +434,7 @@ function PainelSala({ codigo }: { codigo: string }) {
       )}
 
       {identidade.tipo === "jogador" && (
-        <BannerSuaVez sala={sala} meuSlug={identidade.slug} />
+        <BannerSuaVez sala={sala} meuSlug={identidade.slug} meuPersonagem={meuPersonagem} />
       )}
 
       {!souMestre && abaEfetiva !== "mapa" && (
