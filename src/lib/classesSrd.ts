@@ -80,7 +80,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "feiticeiro",
     nivel: 3,
     nome: "Subclasse de Feiticeiro",
-    descricao: "Escolhe a origem mágica (Dracônica, Selvagem...) — as características dela ficam na ficha completa.",
+    descricao:
+      "Escolhe a origem mágica (Dracônica, Selvagem...). As que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; as outras ficam na ficha completa.",
   },
   {
     classe: "feiticeiro",
@@ -156,7 +157,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "barbaro",
     nivel: 3,
     nome: "Subclasse de Bárbaro",
-    descricao: "Escolhe o caminho (Berserker, Coração Selvagem, Árvore-Mundo, Fanático...) — as características dele ficam na ficha completa.",
+    descricao:
+      "Escolhe o caminho (Berserker, Coração Selvagem, Árvore-Mundo, Fanático...). Os que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; os outros ficam na ficha completa.",
   },
   {
     classe: "barbaro",
@@ -275,7 +277,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "guerreiro",
     nivel: 3,
     nome: "Subclasse de Guerreiro",
-    descricao: "Escolhe a subclasse (Campeão...) — as características dela ficam na ficha completa.",
+    descricao:
+      "Escolhe a subclasse (Campeão...). As que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; as outras ficam na ficha completa.",
   },
   {
     classe: "guerreiro",
@@ -506,7 +509,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "bardo",
     nivel: 3,
     nome: "Subclasse de Bardo",
-    descricao: "Escolhe o colégio (do Conhecimento...) — as características dele ficam na ficha completa.",
+    descricao:
+      "Escolhe o colégio (do Conhecimento...). Os que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; os outros ficam na ficha completa.",
   },
   {
     classe: "bardo",
@@ -576,7 +580,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "bruxo",
     nivel: 3,
     nome: "Subclasse de Bruxo",
-    descricao: "Escolhe o protetor (Corruptor...) — as características dele ficam na ficha completa.",
+    descricao:
+      "Escolhe o protetor (Corruptor...). Os que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; os outros ficam na ficha completa.",
   },
   {
     classe: "bruxo",
@@ -633,7 +638,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "clerigo",
     nivel: 3,
     nome: "Subclasses de Clérigo",
-    descricao: "Escolhe o domínio (da Vida...) — as características dele ficam na ficha completa.",
+    descricao:
+      "Escolhe o domínio (da Vida...). Os que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; os outros ficam na ficha completa.",
   },
   {
     classe: "clerigo",
@@ -717,7 +723,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "druida",
     nivel: 3,
     nome: "Subclasse de Druida",
-    descricao: "Escolhe o círculo (da Terra...) — as características dele ficam na ficha completa.",
+    descricao:
+      "Escolhe o círculo (da Terra...). Os que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; os outros ficam na ficha completa.",
   },
   {
     classe: "druida",
@@ -801,7 +808,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "ladino",
     nivel: 3,
     nome: "Subclasse de Ladino",
-    descricao: "Escolhe a especialidade (Ladrão...) — as características dela ficam na ficha completa.",
+    descricao:
+      "Escolhe a especialidade (Ladrão...). As que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; as outras ficam na ficha completa.",
   },
   {
     classe: "ladino",
@@ -905,7 +913,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "mago",
     nivel: 3,
     nome: "Subclasse de Mago",
-    descricao: "Escolhe a escola (de Evocação...) — as características dela ficam na ficha completa.",
+    descricao:
+      "Escolhe a escola (de Evocação...). As que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; as outras ficam na ficha completa.",
   },
   {
     classe: "mago",
@@ -981,7 +990,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "paladino",
     nivel: 3,
     nome: "Subclasse de Paladino",
-    descricao: "Escolhe o juramento (da Devoção...) — as características dele ficam na ficha completa.",
+    descricao:
+      "Escolhe o juramento (da Devoção...). Os que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; os outros ficam na ficha completa.",
   },
   {
     classe: "paladino",
@@ -1077,7 +1087,8 @@ export const HABILIDADES_CLASSE: HabilidadeClasse[] = [
     classe: "patrulheiro",
     nivel: 3,
     nome: "Subclasse de Patrulheiro",
-    descricao: "Escolhe a especialidade (Caçador...) — as características dela ficam na ficha completa.",
+    descricao:
+      "Escolhe a especialidade (Caçador...). As que o app já traz você escolhe no seletor de “Classe e conjuração”, aqui em cima, e as características aparecem nesta lista; as outras ficam na ficha completa.",
   },
   {
     classe: "patrulheiro",
