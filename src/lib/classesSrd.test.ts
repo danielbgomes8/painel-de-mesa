@@ -138,3 +138,39 @@ describe("habilidadesDoNivel", () => {
     for (const classe of TODAS_AS_CLASSES) expect(habilidadesDoNivel(classe, 1).length, classe).toBeGreaterThan(0);
   });
 });
+
+/*
+ * Antes de 19/12/2026 nenhuma subclasse existia no app, e as doze descrições de
+ * "Subclasse de X" mandavam cadastrar tudo na ficha completa. Hoje o seletor
+ * traz subclasse pra toda classe, e as características dela aparecem na MESMA
+ * lista, logo abaixo — o texto antigo passou a contradizer o que está na tela.
+ * Isto trava as duas metades da frase: onde se escolhe, e que o que o app não
+ * traz continua indo pra ficha completa. Subclasse nova no catálogo não mexe
+ * aqui; o texto é de propósito genérico pra não precisar de manutenção.
+ */
+describe("a característica que manda escolher a subclasse", () => {
+  const escolhas = TODAS_AS_CLASSES.map((classe) => {
+    const h = HABILIDADES_CLASSE.filter((x) => x.classe === classe).find((x) => /^Subclasses? de /.test(x.nome));
+    return { classe, habilidade: h };
+  });
+
+  it("existe em toda classe, no nível 3", () => {
+    for (const { classe, habilidade } of escolhas) {
+      expect(habilidade, classe).toBeDefined();
+      expect(habilidade?.nivel, classe).toBe(3);
+    }
+  });
+
+  it("diz onde se escolhe e que as características aparecem na própria lista", () => {
+    for (const { classe, habilidade } of escolhas) {
+      expect(habilidade?.descricao, classe).toContain("Classe e conjuração");
+      expect(habilidade?.descricao, classe).toContain("aparecem nesta lista");
+    }
+  });
+
+  it("ainda avisa que o que o app não traz vai pra ficha completa", () => {
+    for (const { classe, habilidade } of escolhas) {
+      expect(habilidade?.descricao, classe).toContain("ficam na ficha completa");
+    }
+  });
+});

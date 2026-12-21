@@ -123,6 +123,20 @@
   só entra onde a descrição do SRD declara o custo, e a descrição em português
   **repete o custo em palavras** — há teste que confere as duas coisas juntas.
 
+- **O texto "ficam na ficha completa" (20/12/2026, sem migration)**: a
+  característica de nível 3 de cada classe (`Subclasse de X`, em
+  `classesSrd.ts`) mandava cadastrar a subclasse na ficha completa — verdade
+  enquanto o app não tinha subclasse nenhuma, e **mentira desde 19/12/2026**,
+  porque as características agora aparecem na MESMA lista, logo abaixo da
+  frase. Só o Monge tinha sido reescrito, na época da Névoa Pestilenta; as
+  outras onze ficaram para trás e foram corrigidas aqui, no mesmo molde: onde
+  se escolhe (o seletor "Classe e conjuração"), que as características
+  aparecem nesta lista, e que **o que o app não traz continua indo pra ficha
+  completa** — as três metades estão travadas em `classesSrd.test.ts`
+  (conferido: voltar uma frase antiga faz o teste falhar nomeando a classe).
+  O texto é genérico de propósito, sem listar as subclasses que o app tem,
+  **para não precisar de manutenção a cada subclasse nova**.
+
 - **Mais três subclasses de fora do SRD** (`src/lib/subclasses.ts`, 20/12/2026,
   **sem migration**): as que os personagens da Forgotten Realms escolheram e
   o seletor não tinha — **Caminho da Árvore do Mundo** (Bárbaro, da Brunhilda),
