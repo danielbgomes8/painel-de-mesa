@@ -140,7 +140,7 @@
 - **Mais três subclasses de fora do SRD** (`src/lib/subclasses.ts`, 20/12/2026,
   **sem migration**): as que os personagens da Forgotten Realms escolheram e
   o seletor não tinha — **Caminho da Árvore do Mundo** (Bárbaro, da Brunhilda),
-  **Colégio da Lua** (Bardo, do Lino) e **Patrono Vestígio** (Bruxo, do
+  **Colégio da Lua** (Bardo, do Lino) e **Pacto do Vestígio** (Bruxo, do
   Umberto). Elas já estavam escritas à mão na ficha completa de cada um; o que
   este trabalho fez foi pôr no seletor, com a fonte à mostra, e **o quanto cada
   uma foi conferida é bem diferente — isso está escrito na própria descrição,
@@ -149,7 +149,13 @@
     Duas fontes que batem — a ficha que a mesa já tinha e a página do Bárbaro
     2024 do `aidedd.org`, que traz o texto das quatro características com os
     números. Sem ⚠ em nenhuma.
-  - **Patrono Vestígio** (Arcana Unleashed, saído da Unearthed Arcana "Mystic
+  - **Pacto do Vestígio** — o nome é o que a mesa usa, e o `id` é
+    `bruxo-patrono-vestigio` (de quando eu traduzi "Vestige Patron" ao pé da
+    letra, em 20/12/2026). **Os dois não batem de propósito**: o id está
+    gravado na ficha do Umberto, e trocá-lo deixaria a ficha dele sem
+    subclasse até o banco ser corrigido — quem quiser alinhar migra a ficha
+    junto. Travado em `subclasses.test.ts`.
+    Fonte (Arcana Unleashed, saído da Unearthed Arcana "Mystic
     Subclasses", jan/2026): números completos de uma fonte de fãs que
     transcreve o livro, e que **batem com a ficha do Umberto**, escrita antes a
     partir do playtest. Mudou do playtest pro livro: a resistência desceu do
@@ -168,7 +174,7 @@
 
   **Nenhuma das três entra em `MAGIAS_DE_SUBCLASSE`**, e por motivos
   diferentes: Bárbaro não conjura; o Colégio da Lua não dá magia de subclasse;
-  e o Patrono Vestígio **dá**, mas só depois que o jogador escolhe um domínio
+  e o Pacto do Vestígio **dá**, mas só depois que o jogador escolhe um domínio
   de Clérigo (Vida, Luz, Trapaça ou Guerra) — e aquela tabela é fixa por
   subclasse, então escolher por ele poria magia errada em três de cada quatro
   fichas. A característica na tela manda cadastrar as quatro à mão e marcar

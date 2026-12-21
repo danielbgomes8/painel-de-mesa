@@ -34,7 +34,7 @@ describe("tabela de magias de subclasse", () => {
     ]);
   });
 
-  /** O Patrono Vestígio DÁ magias sempre preparadas, mas só depois que o
+  /** O Pacto do Vestígio DÁ magias sempre preparadas, mas só depois que o
    *  jogador escolhe um domínio de Clérigo (Vida, Luz, Trapaça ou Guerra) —
    *  e a tabela daqui é fixa por subclasse. Pôr uma das quatro listas
    *  escolhendo pelo jogador seria dar magia errada pra três em cada quatro
