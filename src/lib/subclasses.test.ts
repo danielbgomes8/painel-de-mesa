@@ -89,7 +89,19 @@ describe("catálogo de subclasses", () => {
     expect(dez.descricao).toContain("Não achei");
   });
 
-  it("Patrono Vestígio: a ficha avisa que o app não põe as magias do domínio sozinho", () => {
+  /** O `id` fala "patrono" e o nome fala "Pacto". Não é descuido: o id está
+   *  gravado na coluna `classes` da ficha do Umberto, e trocá-lo deixaria a
+   *  ficha dele sem subclasse até alguém corrigir o banco. O nome é o que a
+   *  mesa usa; "Vestige Patron" é como o livro chama. Quem quiser alinhar os
+   *  dois tem de migrar a ficha junto — e aí ajusta este teste. */
+  it("Pacto do Vestígio: o nome é o da mesa, o id antigo fica como está", () => {
+    const sub = subclassePorId(VESTIGIO)!;
+    expect(sub.nome).toBe("Pacto do Vestígio");
+    expect(sub.nomeOriginal).toBe("Vestige Patron");
+    expect(VESTIGIO).toBe("bruxo-patrono-vestigio");
+  });
+
+  it("Pacto do Vestígio: a ficha avisa que o app não põe as magias do domínio sozinho", () => {
     const magias = HABILIDADES_SUBCLASSE.find((h) => h.subclasse === VESTIGIO && h.nome === "Magias do Vestígio")!;
     expect(magias).toBeDefined();
     expect(magias.descricao).toContain("à mão");

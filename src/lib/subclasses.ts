@@ -209,9 +209,14 @@ export const SUBCLASSES: Subclasse[] = [
     resumo: "Bardo das Ilhas Moonshae: a Inspiração some na sombra ou cura, e o luar vira arma e remédio.",
   },
   {
+    // O `id` diz "patrono" e o nome diz "Pacto" de propósito: o id está GRAVADO
+    // na coluna `classes` da ficha do Umberto desde 20/12/2026, e trocá-lo
+    // deixaria a ficha dele sem subclasse até o banco ser corrigido. O nome é o
+    // que a mesa usa (e o que a ficha dele já dizia em outubro); "Vestige
+    // Patron" é o nome do livro. Não "arrumar" o id sem migrar a ficha junto.
     id: "bruxo-patrono-vestigio",
     classe: "bruxo",
-    nome: "Patrono Vestígio",
+    nome: "Pacto do Vestígio",
     nomeOriginal: "Vestige Patron",
     fonte: "Arcana Unleashed — fora do SRD",
     resumo: "O patrono é um deus esquecido que anda junto: um companheiro que ataca, cura e troca de lugar com você.",
@@ -958,7 +963,7 @@ export const HABILIDADES_SUBCLASSE: HabilidadeSubclasse[] = [
   },
 
   // ---------------------------------------------------------------------
-  // Fora do SRD — Patrono Vestígio (Arcana Unleashed; saiu da Unearthed
+  // Fora do SRD — Pacto do Vestígio (Arcana Unleashed; saiu da Unearthed
   // Arcana "Mystic Subclasses", de janeiro de 2026). Os números abaixo
   // vêm da versão publicada, e batem com a ficha que a mesa já tinha
   // escrito a partir do playtest — o que dá duas fontes que concordam.
