@@ -16,6 +16,7 @@ import {
   mudouAlgo,
   type AcaoDesfazivel,
   type MudancaCombate,
+  type MudancaPersonagem,
   type NovaAcaoDesfazivel,
 } from "@/lib/desfazer";
 import {
@@ -37,6 +38,7 @@ import {
   type InstalacaoBastiao,
   type LinhaLog,
   type LinhaLogBastiao,
+  type Modificador,
   type ModeloNpc,
   type NovaEntradaDiario,
   type NovaInstalacaoBastiao,
@@ -919,6 +921,57 @@ export function useSala(codigo: string): Sala {
     [escreverNaFicha, guardarNaFila, proximaSeq],
   );
 
+  /** Muda os modificadores de uma ficha que pode ser de OUTRA pessoa (o Escudo Arcano que acaba quando a
+   *  vez chega nela). A coluna é uma lista inteira e não tem a trava de `versao_listas` — quem conjura ou
+   *  liga um bônus grava sem ela —, então aqui a conta parte do que o BANCO tem e só vale se ninguém
+   *  gravou na ficha entre a leitura e a escrita (`updated_at`, que o trigger da 0001 muda a cada UPDATE).
+   *  Devolve a mudança pro desfazer, ou null se não gravou (ou se `fazer` viu que não há o que mudar). */
+  const alterarModificadores = useCallback(
+    async (id: string, fazer: (atuais: Modificador[]) => Modificador[] | null): Promise<MudancaPersonagem | null> => {
+      // A fila sem internet só grava o que o banco ainda tem como a mudança encontrou.
+      const semRede = async () => {
+        const local = ref.current.personagens.find((p) => p.id === id);
+        if (!local) return null;
+        const novos = fazer(local.modificadores ?? []);
+        if (!novos) return null;
+        const mudanca = mudancaDe(local, { modificadores: novos });
+        return (await atualizarVariosPersonagens([{ id, patch: mudanca.depois }])) ? mudanca : null;
+      };
+      if (semInternetRef.current) return semRede();
+      const falhou = (causa: unknown) => {
+        relatarErro("alterarModificadores", causa);
+        setAvisoFalha(AVISO_FALHA_ESCRITA);
+        return null;
+      };
+      const r = await naCadeiaDaFicha(id, async () => {
+        for (let tentativa = 0; tentativa < MAX_TENTATIVAS_VERSAO; tentativa++) {
+          const lida = await supabase.from("characters").select("*").eq("id", id).maybeSingle();
+          if (lida.error) return ehFalhaDeRede(lida.error) ? "sem-rede" : falhou(lida.error);
+          if (!lida.data) return null;
+          const atual = lida.data as Personagem;
+          const novos = fazer(atual.modificadores ?? []);
+          if (!novos) return null;
+          const { data, error } = await supabase
+            .from("characters")
+            .update({ modificadores: novos })
+            .eq("id", id)
+            .eq("updated_at", atual.updated_at)
+            .select("id")
+            .maybeSingle();
+          if (error) return ehFalhaDeRede(error) ? "sem-rede" : falhou(error);
+          if (data) {
+            setPersonagens((lista) => lista.map((p) => (p.id === id ? { ...p, modificadores: novos } : p)));
+            return mudancaDe(atual, { modificadores: novos });
+          }
+        }
+        return falhou(`contenção demais: desisti depois de ${MAX_TENTATIVAS_VERSAO} tentativas`);
+      });
+      // Fora da cadeia: por dentro, a escrita esperaria por ela mesma.
+      return r === "sem-rede" ? semRede() : r;
+    },
+    [atualizarVariosPersonagens, naCadeiaDaFicha],
+  );
+
   const criarPersonagem = useCallback(
     async (dados: NovoPersonagem): Promise<Personagem | null> => {
       const existentes = ref.current.personagens.map((p) => p.slug);
@@ -1573,6 +1626,7 @@ export function useSala(codigo: string): Sala {
     atualizarPersonagem,
     alterarListasDoPersonagem,
     atualizarVariosPersonagens,
+    alterarModificadores,
     removerPersonagem,
     definirCombate,
     definirNotasMestre,

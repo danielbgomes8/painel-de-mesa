@@ -34,8 +34,9 @@ export function LendariasNaLinha({ sala, personagem: p }: { sala: Sala; personag
   async function gravar(novos: typeof recursos, log?: string) {
     if (ocupado) return;
     setOcupado(true);
-    await sala.atualizarPersonagem(p.id, { resources: novos });
-    if (log) void sala.registrarLog(log);
+    // Só loga o que o banco aceitou.
+    const gravou = await sala.atualizarVariosPersonagens([{ id: p.id, patch: { resources: novos } }]);
+    if (gravou && log) void sala.registrarLog(log);
     setOcupado(false);
   }
 

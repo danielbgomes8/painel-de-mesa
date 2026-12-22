@@ -15,7 +15,7 @@ import {
   validarNovoEfeito,
   type SituacaoDosEfeitos,
 } from "@/lib/efeitosCombate";
-import { nomeNoLog } from "@/lib/regras";
+import { nomeNoLog, nomeSemFicha } from "@/lib/regras";
 import { registrarUso } from "@/lib/registrarUso";
 import { BotaoRemover } from "@/components/BotaoRemover";
 
@@ -120,7 +120,7 @@ export function EfeitosDoPersonagem({ sala, personagem: p, souMestre }: { sala: 
   const meus = efeitos.filter((e) => e.alvo_slug === p.slug);
   const quemLanca = situacao.order.map((o) => {
     const q = sala.personagens.find((x) => x.slug === o.slug);
-    return { slug: o.slug, nome: q ? (souMestre ? q.name : nomeNoLog(q)) : o.slug };
+    return { slug: o.slug, nome: q ? (souMestre ? q.name : nomeNoLog(q)) : nomeSemFicha(o.slug, souMestre) };
   });
 
   async function adicionar() {

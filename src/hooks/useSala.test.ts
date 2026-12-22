@@ -25,6 +25,8 @@ vi.mock("@/lib/supabase", () => ({
 
 // Importa depois do mock (o vi.mock sobe pro topo, mas deixa explícito).
 const { useSala } = await import("./useSala");
+const { avancarTurno } = await import("@/components/RastreadorCombate");
+const { gravarMagiaComLog } = await import("@/components/FichaPersonagem");
 
 const SALA = "teste";
 let bd: BancoFalso;
@@ -142,6 +144,173 @@ describe("useSala: escrever sem atropelar outro celular", () => {
   });
 });
 
+describe("passar a vez com o Mestre e o jogador tocando quase juntos", () => {
+  const ana = { slug: "ana", name: "Ana", init: 18 };
+  const beto = { slug: "beto", name: "Beto", init: 12 };
+  const goblin = { slug: "goblin", name: "Goblin", init: 5 };
+  const comecar = (round: number, turn: number, order: ItemIniciativa[]) =>
+    bd.semear("combat_state", [{ room_code: SALA, version: 0, round, turn, order_json: order }]);
+  const textosDoLog = () => bd.linhas("combat_log").map((l) => l.text);
+
+  it("o outro aparelho já passou a vez: anda uma casa só, sem log nem desfazer", async () => {
+    // Na última da ordem: a segunda passada viraria a rodada DE NOVO na conta errada.
+    comecar(1, 1, [ana, beto, goblin]);
+    const { result } = await abrir();
+    bd.comoOutroAparelho("combat_state", daSala, { turn: 2, version: 1 }, { avisar: false });
+    await act(async () => {
+      await avancarTurno(result.current);
+    });
+    expect(bd.linhas("combat_state")[0]).toMatchObject({ round: 1, turn: 2 });
+    expect(result.current.combate.turn).toBe(2);
+    expect(textosDoLog()).toEqual([]);
+    expect(result.current.desfazivel).toBeNull();
+  });
+
+  it("o outro só pôs alguém na ordem: a vez ainda é da mesma pessoa, então passa normal", async () => {
+    comecar(1, 0, [ana, goblin]);
+    const { result } = await abrir();
+    const dragao = { slug: "dragao", name: "Dragão", init: 25 };
+    bd.comoOutroAparelho("combat_state", daSala, { order_json: [dragao, ana, goblin], turn: 1, version: 1 }, { avisar: false });
+    await act(async () => {
+      await avancarTurno(result.current);
+    });
+    expect(bd.linhas("combat_state")[0]).toMatchObject({ round: 1, turn: 2 });
+    expect(result.current.desfazivel).not.toBeNull();
+  });
+
+  it("sem ninguém no meio, a virada de rodada continua igual (log e desfazer)", async () => {
+    comecar(1, 1, [ana, goblin]);
+    const { result } = await abrir();
+    await act(async () => {
+      await avancarTurno(result.current);
+    });
+    expect(bd.linhas("combat_state")[0]).toMatchObject({ round: 2, turn: 0 });
+    expect(textosDoLog()).toEqual(["Rodada 2 começou"]);
+    expect(result.current.desfazivel).not.toBeNull();
+  });
+});
+
+describe("o Escudo Arcano acaba no começo do turno de quem conjurou", () => {
+  const arcano = { nome: "Escudo arcano", campo: "ca", delta: 5, ativo: true };
+  const fe = { nome: "Escudo da Fé", campo: "ca", delta: 2, ativo: true, concentracao: true };
+  const apagado = { ...arcano, ativo: false };
+  const comecar = (turn: number) =>
+    bd.semear("combat_state", [
+      { room_code: SALA, version: 0, round: 1, turn, order_json: [{ slug: "ana", name: "Ana", init: 18 }, { slug: "mago", name: "Mago", init: 9 }] },
+    ]);
+  const mago = (extra: Record<string, unknown> = {}) => ficha("mago", "Mago", { modificadores: [fe, arcano], ...extra });
+  const doMago = () => bd.linhas("characters").find((l) => l.slug === "mago")!;
+  const textosDoLog = () => bd.linhas("combat_log").map((l) => l.text);
+  const passar = (r: Awaited<ReturnType<typeof abrir>>) =>
+    act(async () => {
+      await avancarTurno(r.result.current);
+    });
+
+  it("a vez chega nele: só o Escudo Arcano desliga, e o log conta", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    await passar(r);
+    expect(doMago().modificadores).toEqual([fe, apagado]);
+    await waitFor(() => expect(textosDoLog()).toEqual(["Mago: Escudo Arcano terminou"]));
+  });
+
+  it("a vez vai pra outra pessoa: não mexe", async () => {
+    comecar(1);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    await passar(r);
+    expect(doMago().modificadores).toEqual([fe, arcano]);
+  });
+
+  it("outro aparelho já tinha passado esta vez: não mexe", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    bd.comoOutroAparelho("combat_state", daSala, { turn: 1, version: 1 }, { avisar: false });
+    await passar(r);
+    expect(doMago().modificadores).toEqual([fe, arcano]);
+  });
+
+  it("inimigo oculto: o log não diz quem é", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago({ is_npc: true, revealed: false });
+    const r = await abrir();
+    await passar(r);
+    await waitFor(() => expect(textosDoLog()).toEqual(["Um inimigo: Escudo Arcano terminou"]));
+  });
+
+  it("o mago acabou de pôr outro modificador no celular dele e o aviso não chegou: ele fica", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    const anel = { nome: "Anel de proteção", campo: "ca", delta: 1, ativo: true };
+    bd.comoOutroAparelho("characters", (l) => l.slug === "mago", { modificadores: [fe, arcano, anel] }, { avisar: false });
+    await passar(r);
+    expect(doMago().modificadores).toEqual([fe, apagado, anel]);
+  });
+
+  it("alguém grava na ficha ENTRE a leitura e a escrita: refaz em cima da lista nova", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    const anel = { nome: "Anel de proteção", campo: "ca", delta: 1, ativo: true };
+    bd.antesDoProximoUpdate("characters", () =>
+      bd.comoOutroAparelho("characters", (l) => l.slug === "mago", { modificadores: [fe, arcano, anel] }, { avisar: false }),
+    );
+    await passar(r);
+    expect(doMago().modificadores).toEqual([fe, apagado, anel]);
+  });
+
+  it("desfazer devolve a vez e o +5", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    await passar(r);
+    await act(async () => {
+      await r.result.current.desfazer();
+    });
+    expect(doMago().modificadores).toEqual([fe, arcano]);
+    expect(bd.linhas("combat_state")[0]).toMatchObject({ round: 1, turn: 0 });
+    await waitFor(() => expect(textosDoLog().at(-1)).toBe("↩ Desfeito: Mago: Escudo Arcano terminou"));
+  });
+
+  it("o mago mexeu nos modificadores depois (e o aviso não chegou): desfazer não apaga o que ele fez", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    await passar(r);
+    bd.comoOutroAparelho("characters", (l) => l.slug === "mago", { modificadores: [apagado] }, { avisar: false });
+    let volta: { ok: boolean } | undefined;
+    await act(async () => {
+      volta = await r.result.current.desfazer();
+    });
+    expect(volta?.ok).toBe(false);
+    expect(doMago().modificadores).toEqual([apagado]);
+  });
+
+  it("sem internet: desliga na tela e vai pro banco quando a conexão volta", async () => {
+    comecar(0);
+    ficha("ana", "Ana");
+    mago();
+    const r = await abrir();
+    bd.semRede = true;
+    await passar(r);
+    expect(r.result.current.personagens.find((p) => p.slug === "mago")!.modificadores).toEqual([fe, apagado]);
+    bd.semRede = false;
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(doMago().modificadores).toEqual([fe, apagado]));
+  });
+});
+
 describe("useSala: listas da ficha com trava de versão (0032)", () => {
   const corda = { nome: "Corda", qtd: 1, peso: 5, descricao: "", magico: false, raridade: "", equipado: false, sintonia: 0 as const };
   const pocao = { ...corda, nome: "Poção de cura", peso: 0.5 };
@@ -195,6 +364,55 @@ describe("useSala: listas da ficha com trava de versão (0032)", () => {
     await act(() => result.current.atualizarPersonagem(t.id, { hp: 12 }));
     const enviados = bd.pedidos.filter((p) => p.tabela === "characters" && p.op === "update").map((p) => p.carga);
     expect(enviados).toEqual([{ hp: 12 }]);
+  });
+});
+
+describe("conjurar grava antes de contar pra mesa (gravarMagiaComLog)", () => {
+  const cheio = { name: "Espaço de magia Nv. 1", cur: 2, max: 2, short_rest: false };
+  const escudo = { nome: "Escudo da Fé", campo: "ca", delta: 2, ativo: true, concentracao: true } as const;
+  const mudanca = { resources: [{ ...cheio, cur: 1 }], concentration: true, concentration_on: "Escudo da Fé", modificadores: [escudo] };
+  const linha = "Ana conjura Escudo da Fé";
+  const textosDoLog = () => bd.linhas("combat_log").map((l) => l.text);
+
+  it("gravou: vai pro log, e desfazer devolve o espaço, a concentração e a CA", async () => {
+    ficha("ana", "Ana", { resources: [cheio], concentration: false, concentration_on: "", modificadores: [] });
+    const { result } = await abrir();
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await gravarMagiaComLog(result.current, result.current.personagens[0], mudanca, linha, linha);
+    });
+    expect(ok).toBe(true);
+    await waitFor(() => expect(textosDoLog()).toEqual([linha]));
+    expect(bd.linhas("characters")[0]).toMatchObject(mudanca);
+    await act(async () => {
+      await result.current.desfazer();
+    });
+    expect(bd.linhas("characters")[0]).toMatchObject({ resources: [cheio], concentration: false, concentration_on: "", modificadores: [] });
+    await waitFor(() => expect(textosDoLog()).toEqual([linha, `↩ Desfeito: ${linha}`]));
+  });
+
+  it("não gravou: nada no log nem no desfazer", async () => {
+    ficha("ana", "Ana", { resources: [cheio] });
+    const { result } = await abrir();
+    const sala = { ...result.current, atualizarVariosPersonagens: async () => false };
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await gravarMagiaComLog(sala, result.current.personagens[0], mudanca, linha, linha);
+    });
+    expect(ok).toBe(false);
+    expect(textosDoLog()).toEqual([]);
+    expect(result.current.desfazivel).toBeNull();
+  });
+
+  it("truque não muda a ficha: só o log, sem escrita nem desfazer", async () => {
+    ficha("ana", "Ana");
+    const { result } = await abrir();
+    await act(async () => {
+      await gravarMagiaComLog(result.current, result.current.personagens[0], {}, "Ana conjura Luz", "Ana conjura Luz");
+    });
+    await waitFor(() => expect(textosDoLog()).toEqual(["Ana conjura Luz"]));
+    expect(bd.pedidos.filter((p) => p.tabela === "characters" && p.op === "update")).toEqual([]);
+    expect(result.current.desfazivel).toBeNull();
   });
 });
 

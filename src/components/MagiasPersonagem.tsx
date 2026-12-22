@@ -33,6 +33,7 @@ import { BotaoRemover } from "@/components/BotaoRemover";
 import { SecaoRecolhivel } from "@/components/SecaoRecolhivel";
 
 const MAX_RESULTADOS = 8;
+const NAO_SALVOU = "Não salvou: confira a conexão e tente de novo.";
 
 /** Lista de magias do personagem: preparar, conjurar (gasta o espaço de magia
  *  que já está nos Recursos e liga a concentração) e buscar no catálogo do SRD
@@ -42,15 +43,16 @@ export function MagiasPersonagem({
   editavel,
   patch,
   alterarListas,
-  registrar,
+  gravar,
 }: {
   personagem: Personagem;
   editavel: boolean;
   patch: (mudanca: Partial<Personagem>) => void;
   /** Escrita da lista de magias com trava de versão (`alterarListasDoPersonagem` do useSala). */
   alterarListas: AlterarListas;
-  /** Escreve uma linha no log do combate ("Tibério conjura Bênção"). */
-  registrar?: (texto: string) => void;
+  /** Grava a conjuração e só depois escreve a linha no log ("Tibério conjura Bênção") e guarda
+   *  pro desfazer (`gravarMagiaComLog`). `false` = o banco não aceitou. */
+  gravar: (mudanca: Partial<Personagem>, linha: string | null, rotulo: string) => Promise<boolean>;
 }) {
   const magias = normalizarMagias(p.magias);
   const grupos = useMemo(() => agruparPorNivel(magias), [magias]);
@@ -60,6 +62,8 @@ export function MagiasPersonagem({
   const [aviso, setAviso] = useState<string | null>(null);
   /** Confirmação do que acabou de acontecer ("Escudo da Fé conjurada...") — fica até o próximo toque. */
   const [feito, setFeito] = useState<string | null>(null);
+  /** Uma gravação por vez: toque duplo em "conjurar" gastava dois espaços. */
+  const [ocupado, setOcupado] = useState(false);
   const { efeitos } = efeitosDeCa(p);
   const modificadores = p.modificadores ?? [];
   const [adicionando, setAdicionando] = useState(false);
@@ -112,7 +116,16 @@ export function MagiasPersonagem({
     void sobreMagia(i, (lista, k) => lista.map((m, idx) => (idx === k ? { ...m, ...mudanca } : m)));
   }
 
-  function conjurarMagia(i: number, opcoes: { nivelDoEspaco?: number; comoRitual?: boolean }) {
+  async function gravarUmaVez(mudanca: Partial<Personagem>, linha: string | null, rotulo: string): Promise<boolean> {
+    setOcupado(true);
+    try {
+      return await gravar(mudanca, linha, rotulo);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function conjurarMagia(i: number, opcoes: { nivelDoEspaco?: number; comoRitual?: boolean }) {
     const magia = magias[i];
     const r = conjurar(
       { resources: p.resources, concentration: p.concentration, concentration_on: p.concentration_on, modificadores },
@@ -123,8 +136,11 @@ export function MagiasPersonagem({
       setAviso(`Sem espaço de magia pra ${magia.nome}.`);
       return;
     }
-    patch(r.mudanca);
-    registrar?.(`${p.name} conjura ${r.resumo}${r.largouConcentracao ? ` (larga a concentração em ${r.largouConcentracao})` : ""}`);
+    const linha = `${p.name} conjura ${r.resumo}${r.largouConcentracao ? ` (larga a concentração em ${r.largouConcentracao})` : ""}`;
+    if (!(await gravarUmaVez(r.mudanca, linha, linha))) {
+      setAviso(NAO_SALVOU);
+      return;
+    }
     setAviso(r.largouConcentracao ? `Você largou a concentração em ${r.largouConcentracao}.` : null);
     const gasto = magia.nivel > 0 && !opcoes.comoRitual ? espacos.find((e) => e.nivel === (opcoes.nivelDoEspaco ?? magia.nivel)) : undefined;
     setFeito(`Conjurou ${r.resumo}${gasto ? ` · espaço de ${gasto.nivel}º: ${Math.max(0, gasto.cur - 1)} restante${gasto.cur - 1 === 1 ? "" : "s"}` : ""}.`);
@@ -132,13 +148,15 @@ export function MagiasPersonagem({
   }
 
   /** Encerra um efeito ativo (e, se for de concentração, a própria concentração). */
-  function encerrarEfeito(nome: string, deConcentracao: boolean) {
+  async function encerrarEfeito(nome: string, deConcentracao: boolean) {
     const mudanca: Partial<Personagem> = {
       modificadores: modificadores.map((m) => (m.campo === "ca" && m.nome === nome ? { ...m, ativo: false } : m)),
     };
     if (deConcentracao) Object.assign(mudanca, { concentration: false, concentration_on: "" });
-    patch(mudanca);
-    setFeito(`${nome} encerrada.`);
+    setAviso(null);
+    setFeito(null);
+    if (await gravarUmaVez(mudanca, null, `${nome} encerrada`)) setFeito(`${nome} encerrada.`);
+    else setAviso(NAO_SALVOU);
   }
 
   /** Largar a concentração desliga os efeitos que dependiam dela. */
@@ -221,7 +239,7 @@ export function MagiasPersonagem({
                 {m.delta}
                 {m.concentracao ? " · concentração" : ""}
                 {editavel && (
-                  <button type="button" className="minilink" onClick={() => encerrarEfeito(m.nome, m.concentracao === true)}>
+                  <button type="button" className="minilink" disabled={ocupado} onClick={() => encerrarEfeito(m.nome, m.concentracao === true)}>
                     encerrar
                   </button>
                 )}
@@ -280,7 +298,7 @@ export function MagiasPersonagem({
                         </button>
                       )}
                       {editavel && (
-                        <button type="button" className="btn mg-conjurar" onClick={() => aoToqueConjurar(indice)}>
+                        <button type="button" className="btn mg-conjurar" disabled={ocupado} onClick={() => aoToqueConjurar(indice)}>
                           conjurar
                         </button>
                       )}
@@ -294,13 +312,14 @@ export function MagiasPersonagem({
                             key={e.nivel}
                             type="button"
                             className="chip alvo"
+                            disabled={ocupado}
                             onClick={() => conjurarMagia(indice, { nivelDoEspaco: e.nivel })}
                           >
                             {e.nivel}º ({e.cur})
                           </button>
                         ))}
                         {magia.ritual && (
-                          <button type="button" className="chip alvo" onClick={() => conjurarMagia(indice, { comoRitual: true })}>
+                          <button type="button" className="chip alvo" disabled={ocupado} onClick={() => conjurarMagia(indice, { comoRitual: true })}>
                             ritual (sem espaço)
                           </button>
                         )}

@@ -75,8 +75,10 @@ test("magias: catálogo, preparar, conjurar com espaço, concentração e log", 
   expect(((await fichaDoBanco("ana-robo")).resources as { cur: number }[]).map((r) => r.cur)).toEqual([3, 3]);
 
   // O gasto foi pro log do combate.
-  const log = await rest(`combat_log?select=text&room_code=eq.${SALA}`);
-  expect(((await log.json()) as { text: string }[]).map((l) => l.text)).toContain("Ana Robô conjura Bênção");
+  // (a linha sai depois que a ficha gravou, por isso o poll)
+  await expect
+    .poll(async () => ((await (await rest(`combat_log?select=text&room_code=eq.${SALA}`)).json()) as { text: string }[]).map((l) => l.text))
+    .toContain("Ana Robô conjura Bênção");
 
   expect(erros).toEqual([]);
 });

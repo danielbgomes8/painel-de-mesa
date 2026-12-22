@@ -280,6 +280,11 @@ de subclasse, agrupados pelo que cada coisa custa no turno.
   escolher qual está certa.
 - Aberto por padrão, e o aparelho lembra se você fechar
   (`mesa-painel-turno` no localStorage, igual à vista do Quadro).
+- **Quem não pode agir não vê a lista** (22/12/2026, `OQueFazerNaVez` em
+  `BannerSuaVez.tsx`): a 0 PV entra o `TestesDeMorte` no lugar, e com
+  Incapacitado, Paralisado, Petrificado, Atordoado ou Inconsciente aparece "Você
+  está Atordoado: sem ação, ação bônus nem reação neste turno". Na aba Fichas o
+  teste de morte aparece duas vezes (na faixa e na ficha): é aceito.
 
 ## Seção da ficha que o app passou a montar sozinho (20/12/2026, sem migration)
 
@@ -593,7 +598,18 @@ barra e "Faltam 1.450 XP pro nível 4" ou "XP suficiente pro nível 4"). Contas 
 
 ## Efeito de magia na CA (19/10/2026, sem migration)
 
-O Daniel jogou de Paladino e conjurou Escudo da Fé: o app gastava o espaço e ligava a concentração, mas a CA não mudava. Hoje `conjurar` (`lib/magias.ts`) também liga um **Modificador** de campo `"ca"` (o mesmo sistema de "Modificadores" da ficha de classe, então sem coluna nova) para as magias de `EFEITOS_DE_CA`: Escudo da Fé +2 e Velocidade +2 (concentração), Escudo Arcano +5 (sem concentração, encerra à mão). **A CA digitada (`p.ac`) nunca é alterada**: as telas mostram `p.ac + efeitosDeCa(p).bonus` (`regras.ts`). Efeito de concentração (`Modificador.concentracao`) só conta enquanto `concentration_on` for o nome dele — perdeu a concentração, a CA volta sozinha. Armadura Arcana fica de fora de propósito (troca a conta da CA, não soma). Tela de CA nova deve usar `efeitosDeCa`. Os espaços de magia agora ficam no cabeçalho da seção Magias (visíveis fechada), e conjurar mostra uma confirmação (`.mg-feito`). Robô: `e2e/inventario.e2e.ts`.
+O Daniel jogou de Paladino e conjurou Escudo da Fé: o app gastava o espaço e ligava a concentração, mas a CA não mudava. Hoje `conjurar` (`lib/magias.ts`) também liga um **Modificador** de campo `"ca"` (o mesmo sistema de "Modificadores" da ficha de classe, então sem coluna nova) para as magias de `EFEITOS_DE_CA`: Escudo da Fé +2 e Velocidade +2 (concentração), Escudo Arcano +5 (sem concentração, **acaba sozinho** no começo do turno de quem conjurou; ver abaixo). **A CA digitada (`p.ac`) nunca é alterada**: as telas mostram `p.ac + efeitosDeCa(p).bonus` (`regras.ts`). Efeito de concentração (`Modificador.concentracao`) só conta enquanto `concentration_on` for o nome dele — perdeu a concentração, a CA volta sozinha. Armadura Arcana fica de fora de propósito (troca a conta da CA, não soma). Tela de CA nova deve usar `efeitosDeCa`. Os espaços de magia agora ficam no cabeçalho da seção Magias (visíveis fechada), e conjurar mostra uma confirmação (`.mg-feito`) **só depois que o banco aceitou** (`gravarMagiaComLog`, 22/12/2026: antes o log e o "Conjurou" saíam mesmo sem salvar); o ↩ Desfazer devolve espaço, concentração e CA juntos. Robô: `e2e/inventario.e2e.ts`.
+
+**Escudo Arcano encerra sozinho** (decidido pelo Daniel em 22/12/2026; antes o jogador encerrava à mão e, se esquecesse, ficava com +5 o
+combate inteiro). Está em `avancarTurno`: quando a vez chega em quem tem o efeito ligado, `encerrarNoComecoDoTurno` (`lib/magias.ts`)
+desliga só ele (Escudo da Fé e Velocidade ficam), o log diz "Ana: Escudo Arcano terminou" (com `nomeNoLog`) e o ↩ Desfazer devolve.
+- **`modificadores` é lista inteira e NÃO passa por `alterarListasDoPersonagem`**: conjurar, encerrar e a ficha de classe gravam sem somar
+  `versao_listas`, então essa trava não veria a mudança. Como aqui quem grava é o aparelho de OUTRA pessoa, existe `alterarModificadores`
+  (`useSala`): lê a ficha do banco e só grava se `updated_at` ainda for o lido, refazendo a conta se não for. O desfazer de qualquer ação
+  que mexa em `modificadores` confere do mesmo jeito.
+- **O que sobra**: a escrita do próprio dono continua partindo da tela dele. Se ele mexer nos modificadores no instante em que a vez chega,
+  antes de receber o aviso, a lista dele vale por último e pode religar o escudo. E o aparelho que passa a vez só age se já souber que o
+  escudo está ligado.
 
 ## Subir de nível sobe também os contadores da classe (19/10/2026, sem migration)
 

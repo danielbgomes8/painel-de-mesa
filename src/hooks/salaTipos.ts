@@ -1,5 +1,5 @@
 import type { Backup } from "@/lib/backup";
-import type { AcaoDesfazivel, MudancaCombate, NovaAcaoDesfazivel } from "@/lib/desfazer";
+import type { AcaoDesfazivel, MudancaCombate, MudancaPersonagem, NovaAcaoDesfazivel } from "@/lib/desfazer";
 import type {
   Bastiao,
   Encontro,
@@ -9,6 +9,7 @@ import type {
   ItemIniciativa,
   LinhaLog,
   LinhaLogBastiao,
+  Modificador,
   ModeloNpc,
   NovaEntradaDiario,
   NovaInstalacaoBastiao,
@@ -95,6 +96,12 @@ export type Sala = {
    *  Devolve false quando a escrita falha (e já reverteu o estado local) —
    *  quem chama não deve logar o que não aconteceu. */
   atualizarVariosPersonagens: (alvos: { id: string; patch: Partial<Personagem> }[]) => Promise<boolean>;
+  /** Modificadores de uma ficha que pode ser de outra pessoa: a conta parte do banco, não da tela, e não
+   *  passa por cima de quem gravou no meio. Devolve a mudança pro desfazer, ou null se nada mudou. */
+  alterarModificadores: (
+    id: string,
+    fazer: (atuais: Modificador[]) => Modificador[] | null,
+  ) => Promise<MudancaPersonagem | null>;
   removerPersonagem: (id: string) => Promise<void>;
   /** Aceita um patch pronto ou uma função (atual) => patch, resolvida contra o
    *  estado mais recente conhecido — evite montar o patch a partir do

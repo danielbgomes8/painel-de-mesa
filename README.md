@@ -66,7 +66,7 @@ pode rolar ou digitar a própria iniciativa sem depender do Mestre.
 editáveis. PV atual/máx/temporário com +/− (dano desconta do temporário
 primeiro) · CA, Iniciativa e Deslocamento editáveis · Exaustão 0–6 em pips,
 com o efeito calculado em texto · dados de vida + **descanso curto/longo**
-(o longo cura tudo, tira 1 exaustão, recupera metade dos dados de vida e
+(o longo cura tudo, tira 1 exaustão, recupera todos os dados de vida e
 zera os recursos) · testes de resistência contra a morte · aviso de "Caído"
 quando o PV zera · as 14 condições do 2024 como chips, com prazo em rodadas
 opcional · **Inspiração Heroica** e **concentração** (com nota de "em quê") ·
@@ -109,9 +109,13 @@ Estão em [`src/lib/regras.ts`](src/lib/regras.ts), cada uma pura e coberta por
   acima de 0**.
 - **PV** nunca passa do máximo nem fica negativo (trava em 0). **Dano desconta
   do PV temporário antes do PV normal**; cura não mexe no temporário.
-- **Descanso longo**: PV cheio, −1 exaustão, recupera metade dos dados de vida
-  (mínimo 1) e zera todos os recursos de classe. **Descanso curto**: só os
-  recursos marcados como "recupera no descanso curto".
+- **Descanso longo**: PV cheio, −1 exaustão, recupera **todos** os dados de
+  vida gastos e zera todos os recursos de classe. **Descanso curto**: volta
+  **1 uso** de Fúria, Canalizar Divindade, Segundo Fôlego e Forma Selvagem
+  (marcados ou não), e todos os usos dos outros recursos marcados como
+  "recupera no descanso curto". As duas regras foram decididas pelo Daniel em
+  22/12/2026, seguindo o livro de 2024 (antes o longo devolvia só metade dos
+  dados de vida, que era a regra de 2014).
 - **NPC não revelado** aparece pro jogador como "Inimigo N" na ordem de
   iniciativa — Mestre revela quando quiser (evita entregar o monstro antes da
   hora). O **PV de NPC nunca vai pro jogador**, mesmo revelado.

@@ -3,6 +3,7 @@ import {
   ATRIBUTOS_DA_SALVAGUARDA,
   bonusDaSalvaguarda,
   danoNoAlvo,
+  falhaSozinho,
   lerDanoDaSalvaguarda,
   linhaDaSalvaguarda,
   rolarDanoDoEfeito,
@@ -96,5 +97,39 @@ describe("textos", () => {
   it("a linha do log só tem a contagem, sem nome de ninguém", () => {
     expect(linhaDaSalvaguarda("des", 15, 2, 3)).toBe("🎲 Salvaguarda de Destreza (CD 15): 2 passaram, 3 falharam");
     expect(linhaDaSalvaguarda("con", 10, 1, 1)).toBe("🎲 Salvaguarda de Constituição (CD 10): 1 passou, 1 falhou");
+  });
+});
+
+describe("falhaSozinho", () => {
+  const alvo = (cond: string[], extra: { is_npc?: boolean; hp?: number } = {}) => ({
+    is_npc: true,
+    hp: 10,
+    ...extra,
+    cond: Object.fromEntries(cond.map((c) => [c, true])),
+  });
+
+  it("Paralisado, Petrificado, Atordoado e Inconsciente falham em Força e Destreza", () => {
+    for (const c of ["Paralisado", "Petrificado", "Atordoado", "Inconsciente"]) {
+      expect(falhaSozinho(alvo([c]), "for"), c).toBe(c);
+      expect(falhaSozinho(alvo([c]), "des"), c).toBe(c);
+      expect(falhaSozinho(alvo([c]), "sab"), c).toBeNull();
+      expect(falhaSozinho(alvo([c]), "con"), c).toBeNull();
+    }
+  });
+  it("Incapacitado sozinho (e Envenenado) rola normal", () => {
+    expect(falhaSozinho(alvo(["Incapacitado"]), "des")).toBeNull();
+    expect(falhaSozinho(alvo(["Envenenado"]), "des")).toBeNull();
+  });
+  it("condição desligada não conta", () => {
+    expect(falhaSozinho({ is_npc: true, hp: 10, cond: { Paralisado: false } }, "des")).toBeNull();
+  });
+  it("jogador a 0 PV está inconsciente; NPC a 0 PV rola como antes", () => {
+    expect(falhaSozinho(alvo([], { is_npc: false, hp: 0 }), "des")).toBe("Inconsciente");
+    expect(falhaSozinho(alvo([], { is_npc: false, hp: 0 }), "sab")).toBeNull();
+    expect(falhaSozinho(alvo([], { hp: 0 }), "des")).toBeNull();
+  });
+  it("quem falha sozinho não passa nem com 20 no dado", () => {
+    const [r] = rolarSalvaguardas([{ id: "a", bonus: 9, falha: "Paralisado" }], 10, () => 20);
+    expect(r).toMatchObject({ passou: false, falha: "Paralisado" });
   });
 });

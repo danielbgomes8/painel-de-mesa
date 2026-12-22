@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   agruparPorNivel,
   conjurar,
+  encerrarNoComecoDoTurno,
   contarPreparadas,
   contarSempre,
   contarTruques,
@@ -283,6 +284,17 @@ describe("efeito na CA ao conjurar", () => {
   it("magia cadastrada à mão sem a marca de concentração também segura a concentração", () => {
     const r = conjurar(base, { nome: "Escudo da fé", nivel: 1, concentracao: false, ritual: false })!;
     expect(r.mudanca.concentration_on).toBe("Escudo da fé");
+  });
+
+  it("no começo do turno só o Escudo Arcano ligado desliga", () => {
+    const fe = { nome: "Escudo da Fé", campo: "ca" as const, delta: 2, ativo: true, concentracao: true };
+    const veloz = { nome: "Velocidade", campo: "ca" as const, delta: 2, ativo: true, concentracao: true };
+    const arcano = { nome: "Escudo arcano", campo: "ca" as const, delta: 5, ativo: true };
+    expect(encerrarNoComecoDoTurno([fe, arcano, veloz])).toEqual([fe, { ...arcano, ativo: false }, veloz]);
+    expect(encerrarNoComecoDoTurno([{ ...arcano, nome: "Shield" }])).toEqual([{ ...arcano, nome: "Shield", ativo: false }]);
+    // Nada a fazer: já desligado, só os outros, ou ficha sem modificador nenhum.
+    expect(encerrarNoComecoDoTurno([fe, veloz, { ...arcano, ativo: false }])).toBeNull();
+    expect(encerrarNoComecoDoTurno(undefined)).toBeNull();
   });
 
   it("Escudo Arcano dá +5 sem concentração", () => {

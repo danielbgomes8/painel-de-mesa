@@ -242,8 +242,22 @@ export class BancoFalso {
       if (!onde(l)) continue;
       const velha = copia(l);
       Object.assign(l, copia(patch));
+      this.carimbar(tabela, l);
       if (avisar) this.anunciar(tabela, "UPDATE", l, velha, Object.keys(patch));
     }
+  }
+
+  private gancho: { tabela: string; fazer: () => void } | null = null;
+
+  /** Roda `fazer` uma vez, logo antes de o próximo UPDATE da tabela valer: é o outro aparelho gravando
+   *  entre a leitura e a escrita deste. */
+  antesDoProximoUpdate(tabela: string, fazer: () => void): void {
+    this.gancho = { tabela, fazer };
+  }
+
+  /** O trigger `tocar_updated_at` (migration 0001). */
+  private carimbar(tabela: string, l: Linha): void {
+    if (tabela === "characters" || tabela === "combat_state") l.updated_at = this.agora();
   }
 
   private agora(): string {
@@ -257,6 +271,7 @@ export class BancoFalso {
       base.id = crypto.randomUUID();
     }
     if (base.created_at === undefined) base.created_at = this.agora();
+    if (base.updated_at === undefined) this.carimbar(tabela, base);
     return base;
   }
 
@@ -357,9 +372,15 @@ export class BancoFalso {
       }
       saida = resultado;
     } else if (q.op === "update") {
+      if (this.gancho?.tabela === q.tabela) {
+        const { fazer } = this.gancho;
+        this.gancho = null;
+        fazer();
+      }
       for (const l of tabela.filter(passa)) {
         const velha = copia(l);
         Object.assign(l, copia(q.carga as Linha));
+        this.carimbar(q.tabela, l);
         this.anunciar(q.tabela, "UPDATE", l, velha, Object.keys(q.carga as Linha));
         saida.push(l);
       }

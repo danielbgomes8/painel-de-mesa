@@ -84,7 +84,8 @@ export function mesmoValor(a: unknown, b: unknown): boolean {
   return JSON.stringify(comChavesOrdenadas(a)) === JSON.stringify(comChavesOrdenadas(b));
 }
 
-function mesmosCampos(atual: Partial<Personagem>, esperado: Partial<Personagem>): boolean {
+/** Tudo o que `esperado` tem está igual na ficha `atual`? */
+export function mesmosCampos(atual: Partial<Personagem>, esperado: Partial<Personagem>): boolean {
   return Object.keys(esperado).every((chave) =>
     mesmoValor(atual[chave as keyof Personagem], esperado[chave as keyof Personagem]),
   );
@@ -128,6 +129,9 @@ export function podeDesfazer(acao: AcaoDesfazivel, personagens: Personagem[], co
   return { ok: true };
 }
 
+/** Como começa a linha do log de uma ação desfeita (o recap procura por ela). */
+export const MARCA_DE_DESFEITO = "↩ Desfeito: ";
+
 /**
  * Linha do log pra quando uma ação é desfeita. Parte das linhas que a ação
  * gravou — que já passaram pelo anti-spoiler — em vez de montar outra: uma
@@ -136,7 +140,7 @@ export function podeDesfazer(acao: AcaoDesfazivel, personagens: Personagem[], co
  */
 export function textoDesfeito(linhas: string[], resumo: string): string | null {
   if (linhas.length === 0) return null;
-  return `↩ Desfeito: ${linhas.length === 1 ? linhas[0] : resumo}`;
+  return `${MARCA_DE_DESFEITO}${linhas.length === 1 ? linhas[0] : resumo}`;
 }
 
 /** "1 alvo", "3 alvos" — pros rótulos das ações em massa. */

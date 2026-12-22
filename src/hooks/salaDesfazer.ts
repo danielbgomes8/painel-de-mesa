@@ -5,6 +5,7 @@ import { desfazerPecas, tirarPecasDasFichas } from "@/lib/pecasNoBanco";
 import {
   camposConferiveis,
   mesmoCombate,
+  mesmosCampos,
   podeDesfazer,
   type AcaoDesfazivel,
 } from "@/lib/desfazer";
@@ -77,6 +78,19 @@ export async function desfazerAcao(acao: AcaoDesfazivel, deps: DependenciasDoDes
   const naoVoltaram: string[] = [];
   for (const m of acao.personagens) {
     let consulta = supabase.from("characters").update(m.antes).eq("id", m.id);
+    // Os modificadores viajam como lista inteira e o dono da ficha mexe neles
+    // do celular dele (ver alterarModificadores no useSala): aqui a conferência
+    // é contra o banco, e a escrita só vale se ninguém gravou depois da leitura.
+    if ("modificadores" in m.depois) {
+      const lida = await supabase.from("characters").select("*").eq("id", m.id).maybeSingle();
+      const linha = lida.data as Personagem | null;
+      if (!linha || !mesmosCampos(linha, m.depois)) {
+        if (lida.error) relatarErro("desfazer (ficha)", lida.error);
+        naoVoltaram.push(m.nome);
+        continue;
+      }
+      consulta = consulta.eq("updated_at", linha.updated_at);
+    }
     for (const [coluna, valor] of camposConferiveis(m.depois)) consulta = consulta.eq(coluna, valor);
     const { data, error } = await consulta.select("id");
     if (error || !data || data.length === 0) {
