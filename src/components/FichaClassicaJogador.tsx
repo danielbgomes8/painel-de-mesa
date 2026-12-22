@@ -331,6 +331,7 @@ export function FichaClassicaJogador({
                   {editavel ? (
                     <CampoNumero
                       className="fj-score"
+                      rotulo={a.nome}
                       valor={atributos[a.chave]}
                       onCommit={(n) => patch({ atributos: { ...atributos, [a.chave]: Math.max(1, n) } })}
                     />

@@ -24,6 +24,7 @@ import {
   metadeDoDano,
   nomeExibidoIniciativa,
   nomeNoLog,
+  nomeSemFicha,
   mudarIniciativas,
   trocarIniciativas,
   numerarNpcsNaOrdem,
@@ -32,7 +33,7 @@ import {
   pvExibidoIniciativa,
   reduzirPrazosCondicao,
   turnoAposRemover,
-  turnoAposTrocar,
+  trocarVizinhos,
 } from "@/lib/regras";
 import { textoEfetivoDeAtaques } from "@/lib/ataquesFicha";
 import { LendariasNaLinha } from "@/components/LendariasNaLinha";
@@ -41,6 +42,7 @@ import { useEventosDoCombate } from "@/hooks/useEventos";
 import { useEfeitosDoCombate } from "@/hooks/useEfeitos";
 import { EfeitosDoPersonagem, EfeitosNaLinha } from "@/components/EfeitosDoCombate";
 import { comCompanheiros, companheirosQueSaemJunto, ehDoJogador, linhaDeCompanheiro } from "@/lib/companheiros";
+import { encerrarNoComecoDoTurno } from "@/lib/magias";
 import { horaDoCovil, recuperarAcoesLendarias, temCovil } from "@/lib/lendarias";
 
 const NOVO_NPC = "__novo__";
@@ -51,12 +53,22 @@ const NOVO_NPC = "__novo__";
  *  quem chama não deve agir como se tivesse avançado de verdade. Usado tanto
  *  pelo botão do Mestre quanto pelo "passar a vez" do jogador na sua vez.
  *  Fica guardado pra desfazer — a virada de rodada volta inteira, prazos de
- *  condição inclusive. */
+ *  condição inclusive. Se outro aparelho já passou ESTA vez (o jogador e o
+ *  Mestre tocaram quase juntos), não anda de novo: alguém seria pulado. */
 export async function avancarTurno(sala: Sala): Promise<EstadoCombate | null> {
   const personagens = sala.personagens;
-  const mudanca = await sala.definirCombate((atual) => proximoTurno(atual));
+  // A vez vista no toque é a pessoa, não o índice: se só entrou alguém na
+  // ordem no meio, o índice muda e a vez continua sendo a mesma.
+  const { round: rodadaVista, order, turn } = sala.combate;
+  const slugVisto = order[turn]?.slug;
+  let jaPassou = false;
+  const mudanca = await sala.definirCombate((atual) => {
+    jaPassou = atual.round !== rodadaVista || atual.order[atual.turn]?.slug !== slugVisto;
+    return jaPassou ? {} : proximoTurno(atual);
+  });
   if (!mudanca) return null;
   const { antes, depois } = mudanca;
+  if (jaPassou) return depois;
   const virou = depois.round !== antes.round;
   // O monstro que acaba de ganhar o turno recupera as ações lendárias (regra do livro: no início do próprio
   // turno). Fica guardado pro desfazer junto com a virada de rodada.
@@ -88,11 +100,22 @@ export async function avancarTurno(sala: Sala): Promise<EstadoCombate | null> {
     await sala.registrarLog(linhaRodada);
     if (gravou) sala.registrarVariosLogs(expirados);
   }
+  // Escudo Arcano dura até o começo do próximo turno de quem conjurou. A ficha é de outra pessoa: quem faz
+  // a conta em cima do banco, e não da cópia deste aparelho, é o alterarModificadores.
+  const quemComeca = daVez ? personagens.find((p) => p.slug === daVez.slug) : undefined;
+  const escudo =
+    quemComeca && encerrarNoComecoDoTurno(quemComeca.modificadores)
+      ? await sala.alterarModificadores(quemComeca.id, encerrarNoComecoDoTurno)
+      : null;
+  const linhaEscudo = quemComeca && escudo ? `${nomeNoLog(quemComeca)}: Escudo Arcano terminou` : null;
+  if (linhaEscudo) void sala.registrarLog(linhaEscudo);
+  // Uma linha só, pra o recap achar a original e cancelar: a da rodada tem preferência.
+  const linhaDaAcao = virou ? linhaRodada : linhaEscudo;
   sala.lembrarDesfazer({
     rotulo: virou ? `Próximo turno — começou a rodada ${depois.round}` : "Próximo turno",
-    // Passar a vez sem virar a rodada não vai pro log; desfazer também não.
-    textoLog: textoDesfeito(virou ? [linhaRodada] : [], ""),
-    personagens: [...prazos, ...lendarias],
+    // Passar a vez sem virar a rodada nem encerrar nada não vai pro log; desfazer também não.
+    textoLog: textoDesfeito(linhaDaAcao ? [linhaDaAcao] : [], ""),
+    personagens: [...prazos, ...lendarias, ...(escudo ? [escudo] : [])],
     combate: mudanca,
     criados: [],
   });
@@ -407,7 +430,7 @@ export function RastreadorCombate({
     if (!feito) return;
     setEditandoIni(null);
     const ficha = pvDe(slug);
-    const linha = `${ficha ? nomeNoLog(ficha) : antes.name} mudou a iniciativa de ${antes.init} para ${novo}`;
+    const linha = `${ficha ? nomeNoLog(ficha) : nomeSemFicha(antes.name, false)} mudou a iniciativa de ${antes.init} para ${novo}`;
     sala.registrarLog(linha);
     sala.lembrarDesfazer({ rotulo: linha, textoLog: textoDesfeito([linha], ""), personagens: [], combate: feito, criados: [] });
   }
@@ -432,18 +455,16 @@ export function RastreadorCombate({
     setEditandoIni(null);
     const f1 = pvDe(slug);
     const f2 = pvDe(outro);
-    const linha = `${f1 ? nomeNoLog(f1) : slug} trocou de iniciativa com ${f2 ? nomeNoLog(f2) : outro}`;
+    const linha = `${f1 ? nomeNoLog(f1) : nomeSemFicha(slug, false)} trocou de iniciativa com ${f2 ? nomeNoLog(f2) : nomeSemFicha(outro, false)}`;
     sala.registrarLog(linha);
     sala.lembrarDesfazer({ rotulo: linha, textoLog: textoDesfeito([linha], ""), personagens: [], combate: feito, criados: [] });
   }
 
   function trocar(i: number, j: number) {
     if (j < 0 || j >= combate.order.length) return;
-    sala.definirCombate((atual) => {
-      const ordem = [...atual.order];
-      [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
-      return { order: ordem, turn: turnoAposTrocar(atual.turn, i, j) };
-    });
+    const primeiro = combate.order[Math.min(i, j)].slug;
+    const segundo = combate.order[Math.max(i, j)].slug;
+    sala.definirCombate((atual) => trocarVizinhos(atual.order, atual.turn, primeiro, segundo) ?? {});
   }
 
   return (
@@ -476,7 +497,7 @@ export function RastreadorCombate({
             const critico = pvVisivel ? estaCaido(pvVisivel.hp) : false;
             const nomeExibido = pv
               ? nomeExibidoIniciativa(pv, contagensNpc[i], souMestre)
-              : c.name;
+              : nomeSemFicha(c.name, souMestre);
             // Mesma permissão da ficha: o Mestre em qualquer linha, o jogador
             // só na do próprio personagem.
             const podeAjustar = pv !== null && podeEditarPersonagem(souMestre, ehDoJogador(pv, meuPersonagem?.slug));

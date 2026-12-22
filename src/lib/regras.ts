@@ -371,20 +371,15 @@ export function resolverTesteMorte(
 // Dados de vida e descanso
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Descanso longo recupera metade dos dados de vida gastos, no mínimo 1. */
-export function recuperarDadosDeVida(max: number, atual: number): number {
-  const recuperar = Math.max(1, Math.floor(max / 2));
-  return Math.min(max, atual + recuperar);
-}
-
 /** Gastar 1 dado de vida no descanso curto (a cura em si o jogador aplica à mão). */
 export function gastarDadoDeVida(atual: number): number {
   return Math.max(0, atual - 1);
 }
 
 /**
- * Descanso longo: PV cheio, -1 nível de exaustão, recupera dados de vida e
- * zera todos os recursos de classe (voltam ao máximo).
+ * Descanso longo: PV cheio, -1 nível de exaustão, recupera TODOS os dados de
+ * vida gastos (regra 2024; em 2014 era a metade) e zera todos os recursos de
+ * classe (voltam ao máximo).
  *
  * Também limpa o que sobra de quando a criatura caiu: **PV temporário**
  * (dura até o próximo descanso longo, regra explícita de 2024) e os
@@ -396,7 +391,6 @@ export function aplicarDescansoLongo(p: {
   hp_max: number;
   exh: number;
   hd_max: number;
-  hd_cur: number;
   resources: Recurso[];
 }): {
   hp: number;
@@ -413,14 +407,36 @@ export function aplicarDescansoLongo(p: {
     dss: 0,
     dsf: 0,
     exh: descansoLongo(p.exh),
-    hd_cur: recuperarDadosDeVida(p.hd_max, p.hd_cur),
+    hd_cur: p.hd_max,
     resources: p.resources.map((r) => ({ ...r, cur: r.max })),
   };
 }
 
-/** Descanso curto: só os recursos marcados como "recupera no descanso curto". */
+/** Os que recuperam UM uso no descanso curto e todos no longo — a lista inteira
+ *  das classes do SRD 5.2 com essa regra (conferida na open5e, `srd-2024`). */
+const VOLTAM_UM_NO_CURTO = ["furia", "canalizar divindade", "segundo folego", "forma selvagem"];
+
+/** O contador é um desses? O nome é livre, então aceita sem acento e com
+ *  sufixo ("Fúria (Bárbaro)", "Fúria 3/dia") ou "Usos de". */
+export function voltaUmNoDescansoCurto(nome: string): boolean {
+  const limpo = nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^[^a-z]+/, "")
+    .replace(/^usos? d[eao] /, "");
+  return VOLTAM_UM_NO_CURTO.includes(limpo.split(/[^a-z ]/)[0].trim());
+}
+
+/** Descanso curto: 1 uso dos recursos de `voltaUmNoDescansoCurto` (marcados ou
+ *  não) e todos os usos dos marcados como "recupera no descanso curto". */
 export function aplicarDescansoCurto(p: { resources: Recurso[] }): { resources: Recurso[] } {
-  return { resources: p.resources.map((r) => (r.short_rest ? { ...r, cur: r.max } : r)) };
+  return {
+    resources: p.resources.map((r) => {
+      if (voltaUmNoDescansoCurto(r.name)) return { ...r, cur: Math.min(r.max, r.cur + 1) };
+      return r.short_rest ? { ...r, cur: r.max } : r;
+    }),
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -504,6 +520,13 @@ export function nomeExibidoIniciativa(
 ): string {
   if (souMestre || !item.is_npc || item.revealed) return item.name;
   return `Inimigo ${numeroDoNpc}`;
+}
+
+/** O nome de quem está na ordem mas cuja ficha não está na tela: acabou de ser
+ *  apagada, ou ainda não chegou neste aparelho. Sem a ficha não dá pra saber se
+ *  é um NPC oculto, então só o Mestre vê o nome guardado na ordem. */
+export function nomeSemFicha(nome: string, souMestre: boolean): string {
+  return souMestre ? nome : "Combatente";
 }
 
 /**
@@ -642,6 +665,23 @@ export function turnoAposTrocar(turnoAtual: number, i: number, j: number): numbe
   if (turnoAtual === i) return j;
   if (turnoAtual === j) return i;
   return turnoAtual;
+}
+
+/** As setas ↑↓ da ordem: troca `primeiro` com `segundo`, que no toque estavam
+ *  um logo depois do outro. Procura pelo slug porque a ordem pode ter mudado em
+ *  outro aparelho; se eles não estão mais assim (alguém saiu, ou já trocaram),
+ *  devolve null e ninguém mexe. */
+export function trocarVizinhos(
+  ordem: ItemIniciativa[],
+  turno: number,
+  primeiro: string,
+  segundo: string,
+): { order: ItemIniciativa[]; turn: number } | null {
+  const i = ordem.findIndex((o) => o.slug === primeiro);
+  if (i === -1 || ordem[i + 1]?.slug !== segundo) return null;
+  const nova = [...ordem];
+  [nova[i], nova[i + 1]] = [nova[i + 1], nova[i]];
+  return { order: nova, turn: turnoAposTrocar(turno, i, i + 1) };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -976,9 +1016,11 @@ const PACTO: { slots: number; espacoNivel: number }[] = [
 
 /** Espaços de magia pro nível/tipo de conjurador dados — só as entradas com
  *  algum espaço (max > 0). Terço-conjurador (Cavaleiro Arcano, Trapaceiro
- *  Arcano) não tem tabela própria: conta como conjurador completo num terço
- *  do nível, arredondado pra baixo — regra oficial de multiclasse (cap. 6),
- *  reaproveitando a tabela já conferida em vez de outra tabela nova. */
+ *  Arcano) começa no nível 3 e conta como conjurador completo num terço do
+ *  nível, arredondado pra CIMA: é o que a tabela da subclasse dá (nível 4: 3
+ *  espaços de 1º; nível 7: 4 e 2). Arredondar pra baixo vale só na soma de
+ *  multiclasse, que esta função não faz. A tabela não está no SRD: foi
+ *  conferida em transcrição do livro (dnd2024.wikidot.com), não na fonte. */
 export function espacosDeMagia(conjurador: TipoConjurador, nivel: number): { nivel: number; max: number }[] {
   const n = Math.max(1, Math.min(20, Math.round(nivel)));
   if (conjurador === "nenhum") return [];
@@ -987,9 +1029,8 @@ export function espacosDeMagia(conjurador: TipoConjurador, nivel: number): { niv
     return [{ nivel: espacoNivel, max: slots }];
   }
   if (conjurador === "terco") {
-    const nivelEfetivo = Math.floor(n / 3);
-    if (nivelEfetivo < 1) return [];
-    return ESPACOS_COMPLETO[nivelEfetivo - 1]
+    if (n < 3) return [];
+    return ESPACOS_COMPLETO[Math.ceil(n / 3) - 1]
       .map((max, i) => ({ nivel: i + 1, max }))
       .filter((e) => e.max > 0);
   }

@@ -7,6 +7,7 @@ import {
   tituloDoRecap,
   type LinhaDoLog,
 } from "./recap";
+import { textoDesfeito } from "./desfazer";
 import { danoComLog, mensagemAjustePV, mensagemCondicao, resolverTesteMorte } from "./regras";
 
 const T0 = Date.parse("2026-10-02T22:00:00Z");
@@ -238,5 +239,42 @@ describe("rascunho do diário", () => {
 
   it("título sugerido: Sessão de dia/mês", () => {
     expect(tituloDoRecap(min(0))).toMatch(/^Sessão de \d{2}\/\d{2}$/);
+  });
+});
+
+describe("o que foi desfeito não aconteceu", () => {
+  const desfeito = (texto: string) => linha(textoDesfeito([texto], "")!);
+
+  it("dano desfeito sai da conta (antes contava duas vezes)", () => {
+    const dano = "Um inimigo sofreu 20 de dano";
+    expect(resumirSessao([linha(dano), desfeito(dano)], JOGADORES).danoNosInimigos).toBe(0);
+  });
+
+  it("magia desfeita some, e não cria uma pessoa chamada \"↩ Desfeito: Ana\"", () => {
+    const magia = "Ana conjura Bênção (espaço de 1º nível)";
+    expect(resumirSessao([linha(magia), desfeito(magia)], JOGADORES).magias).toEqual([]);
+  });
+
+  it("dois golpes iguais com um desfeito: fica um", () => {
+    const golpe = "Um inimigo sofreu 7 de dano";
+    expect(resumirSessao([linha(golpe), linha(golpe), desfeito(golpe)], JOGADORES).danoNosInimigos).toBe(7);
+  });
+
+  it("os dois golpes iguais desfeitos: não fica nenhum", () => {
+    const golpe = "Um inimigo sofreu 7 de dano";
+    const r = resumirSessao([linha(golpe), linha(golpe), desfeito(golpe), desfeito(golpe)], JOGADORES);
+    expect(r.danoNosInimigos).toBe(0);
+  });
+
+  it("só cancela o que veio ANTES: o golpe repetido depois do desfazer vale", () => {
+    const golpe = "Um inimigo sofreu 7 de dano";
+    expect(resumirSessao([linha(golpe), desfeito(golpe), linha(golpe)], JOGADORES).danoNosInimigos).toBe(7);
+  });
+
+  it("desfazer em massa só grava o resumo: a linha é ignorada e não vira dano a mais", () => {
+    const golpes = ["Um inimigo sofreu 7 de dano", "Ana sofreu 7 de dano (13/20)"];
+    const r = resumirSessao([...golpes.map((g) => linha(g)), linha(textoDesfeito(golpes, "dano de 7 em 2 alvos")!)], JOGADORES);
+    expect(r.danoNosInimigos).toBe(7);
+    expect(r.jogadores).toEqual([{ nome: "Ana", sofreu: 7, recuperou: 0 }]);
   });
 });

@@ -21,8 +21,16 @@ export function CampoTextoAdiado({
   const [rascunho, setRascunho] = useState(valor);
   const focado = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Digitou e ainda não salvou? Sair sem isso não regrava: o texto que está
+   *  aqui pode ser mais velho do que o que outro aparelho acabou de gravar. */
+  const mexeu = useRef(false);
+  /** O valor que estava valendo quando o temporizador salvou neste foco. Se ao
+   *  sair ele ainda for (ou voltou a ser) esse, a escrita falhou: tenta de novo. */
+  const antesDeSalvar = useRef<string | null>(null);
+  const valorAtual = useRef(valor);
 
   useEffect(() => {
+    valorAtual.current = valor;
     if (!focado.current) setRascunho(valor);
   }, [valor]);
 
@@ -35,13 +43,21 @@ export function CampoTextoAdiado({
   function digitou(texto: string) {
     setRascunho(texto);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => onSalvar(texto), atrasoMs);
+    mexeu.current = true;
+    timer.current = setTimeout(() => {
+      mexeu.current = false;
+      antesDeSalvar.current = valorAtual.current;
+      onSalvar(texto);
+    }, atrasoMs);
   }
 
   function gravarAgora() {
     focado.current = false;
     if (timer.current) clearTimeout(timer.current);
-    if (rascunho !== valor) onSalvar(rascunho);
+    const falta = mexeu.current || antesDeSalvar.current === valor;
+    mexeu.current = false;
+    if (!falta) setRascunho(valor);
+    else if (rascunho !== valor) onSalvar(rascunho);
   }
 
   return (
@@ -51,6 +67,7 @@ export function CampoTextoAdiado({
       placeholder={placeholder}
       onFocus={() => {
         focado.current = true;
+        antesDeSalvar.current = null;
       }}
       onBlur={gravarAgora}
       onChange={(e) => digitou(e.target.value)}

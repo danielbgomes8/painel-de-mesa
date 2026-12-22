@@ -1,4 +1,4 @@
-import { lerAtaquesRolaveis, metadeDoDano, type ParteDano } from "./regras";
+import { estaCaido, lerAtaquesRolaveis, metadeDoDano, type ParteDano } from "./regras";
 import type { Atributo, Personagem } from "./tipos";
 
 /**
@@ -36,6 +36,19 @@ export function bonusDaSalvaguarda(p: Pick<Personagem, CampoSave>, atributo: Atr
   const info = ATRIBUTOS_DA_SALVAGUARDA.find((a) => a.id === atributo);
   const valor = info ? p[info.campo] : 0;
   return Number.isFinite(valor) ? valor : 0;
+}
+
+/** Quem está assim falha sozinho em Força e Destreza (SRD 5.2). Incapacitado,
+ *  sem uma destas, rola normal: não trocar por CONDICOES_QUE_QUEBRAM_CONCENTRACAO. */
+const CONDICOES_QUE_FALHAM_SOZINHAS = ["Paralisado", "Petrificado", "Atordoado", "Inconsciente"];
+
+/** O motivo de o alvo falhar sem rolar, ou null se ele rola. Jogador a 0 PV
+ *  está inconsciente mesmo sem a condição marcada; NPC a 0 PV rola normal. */
+export function falhaSozinho(p: Pick<Personagem, "cond" | "hp" | "is_npc">, atributo: Atributo): string | null {
+  if (atributo !== "for" && atributo !== "des") return null;
+  const condicao = CONDICOES_QUE_FALHAM_SOZINHAS.find((c) => p.cond?.[c]);
+  if (condicao) return condicao;
+  return !p.is_npc && estaCaido(p.hp) ? "Inconsciente" : null;
 }
 
 export type LeituraDoDano = { ok: true; partes: ParteDano[] } | { ok: false; motivo: string };
@@ -81,18 +94,27 @@ export function rolarDanoDoEfeito(partes: ParteDano[], rolar: (faces: number) =>
   return { dados, total: Math.max(0, total) };
 }
 
-export type RolagemDoAlvo = { id: string; d20: number; bonus: number; total: number; passou: boolean };
+export type RolagemDoAlvo = {
+  id: string;
+  d20: number;
+  bonus: number;
+  total: number;
+  passou: boolean;
+  /** Falhou sem rolar, por causa desta condição (ver `falhaSozinho`). */
+  falha: string | null;
+};
 
-/** Um d20 por alvo, mais o bônus de cada um; passa quem chega na CD. */
+/** Um d20 por alvo, mais o bônus de cada um; passa quem chega na CD (menos quem falha sozinho). */
 export function rolarSalvaguardas(
-  alvos: { id: string; bonus: number }[],
+  alvos: { id: string; bonus: number; falha?: string | null }[],
   cd: number,
   rolar: (faces: number) => number,
 ): RolagemDoAlvo[] {
   return alvos.map((a) => {
     const d20 = rolar(20);
     const total = d20 + a.bonus;
-    return { id: a.id, d20, bonus: a.bonus, total, passou: total >= cd };
+    const falha = a.falha ?? null;
+    return { id: a.id, d20, bonus: a.bonus, total, passou: !falha && total >= cd, falha };
   });
 }
 

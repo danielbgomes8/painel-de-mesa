@@ -42,13 +42,15 @@ import {
   proximosDaOrdem,
   pvAoSubir,
   pvExibidoIniciativa,
-  recuperarDadosDeVida,
+  voltaUmNoDescansoCurto,
   reducaoDeslocamento,
   reduzirPrazosCondicao,
   separarAtaques,
   situacaoMorte,
   turnoAposRemover,
   turnoAposTrocar,
+  trocarVizinhos,
+  nomeSemFicha,
   mudarIniciativas,
   trocarIniciativas,
   ataqueMagia,
@@ -185,14 +187,12 @@ describe("exaustão 2024", () => {
 });
 
 describe("dados de vida e descanso", () => {
-  it("descanso longo recupera metade dos dados, no mínimo 1", () => {
-    expect(recuperarDadosDeVida(10, 4)).toBe(9);
-    expect(recuperarDadosDeVida(10, 0)).toBe(5);
-    expect(recuperarDadosDeVida(3, 0)).toBe(1);
-  });
-
-  it("recuperação não passa do máximo", () => {
-    expect(recuperarDadosDeVida(4, 4)).toBe(4);
+  it("descanso longo devolve TODOS os dados de vida gastos (regra 2024; a metade era de 2014)", () => {
+    const descansar = (hd_max: number, hd_cur: number) =>
+      aplicarDescansoLongo({ hp_max: 10, exh: 0, hd_max, hd_cur, resources: [] } as Parameters<typeof aplicarDescansoLongo>[0]).hd_cur;
+    expect(descansar(10, 0)).toBe(10);
+    expect(descansar(6, 1)).toBe(6);
+    expect(descansar(4, 4)).toBe(4);
   });
 
   it("gastar dado de vida não fica negativo", () => {
@@ -205,7 +205,6 @@ describe("dados de vida e descanso", () => {
       hp_max: 30,
       exh: 2,
       hd_max: 6,
-      hd_cur: 1,
       resources: [{ name: "Fúria", max: 3, cur: 0, short_rest: false }],
     });
     expect(resultado).toEqual({
@@ -214,7 +213,7 @@ describe("dados de vida e descanso", () => {
       dss: 0,
       dsf: 0,
       exh: 1,
-      hd_cur: 4,
+      hd_cur: 6,
       resources: [{ name: "Fúria", max: 3, cur: 3, short_rest: false }],
     });
   });
@@ -224,7 +223,6 @@ describe("dados de vida e descanso", () => {
       hp_max: 40,
       exh: 0,
       hd_max: 7,
-      hd_cur: 7,
       resources: [],
     });
     // PV temporário dura até o próximo descanso longo; e quem acorda com PV
@@ -232,6 +230,29 @@ describe("dados de vida e descanso", () => {
     expect(resultado.hp_temp).toBe(0);
     expect(resultado.dss).toBe(0);
     expect(resultado.dsf).toBe(0);
+  });
+
+  it("descanso curto devolve 1 uso de Fúria, Canalizar Divindade, Segundo Fôlego e Forma Selvagem", () => {
+    const curto = (name: string, cur: number, short_rest = false) =>
+      aplicarDescansoCurto({ resources: [{ name, max: 3, cur, short_rest }] }).resources[0].cur;
+    for (const nome of ["Fúria", "Canalizar Divindade", "Segundo Fôlego", "Forma Selvagem"]) {
+      expect(curto(nome, 0), nome).toBe(1);
+      expect(curto(nome, 3), nome).toBe(3);
+      // Mesmo marcado "recupera no descanso curto": volta 1, não todos.
+      expect(curto(nome, 0, true), nome).toBe(1);
+    }
+    // Os outros seguem a marcação.
+    expect(curto("Pontos de Foco", 0, true)).toBe(3);
+    expect(curto("Pontos de Feitiçaria", 0)).toBe(0);
+  });
+
+  it("reconhece o contador sem acento, em maiúsculas e com sufixo, mas não outra coisa parecida", () => {
+    for (const nome of ["furia", "FÚRIA", " Fúria ", "Fúria (Bárbaro)", "Fúria 3/dia", "🔥 Fúria", "Usos de Fúria", "Canalizar Divindade - Paladino"]) {
+      expect(voltaUmNoDescansoCurto(nome), nome).toBe(true);
+    }
+    for (const nome of ["Fúria Elemental", "Presença Intimidante (Fúria)", "Surto de Ação", "Divindade", ""]) {
+      expect(voltaUmNoDescansoCurto(nome), nome).toBe(false);
+    }
   });
 
   it("descanso curto só recupera recursos marcados pra isso", () => {
@@ -266,6 +287,11 @@ describe("pips", () => {
 });
 
 describe("nome na iniciativa (anti-spoiler de NPC)", () => {
+  it("sem ficha pra dizer se está oculto, só o Mestre vê o nome", () => {
+    expect(nomeSemFicha("Dragão Ancião", true)).toBe("Dragão Ancião");
+    expect(nomeSemFicha("Dragão Ancião", false)).toBe("Combatente");
+  });
+
   it("Mestre sempre vê o nome real", () => {
     expect(nomeExibidoIniciativa({ name: "Dragão Ancião", is_npc: true, revealed: false }, 1, true)).toBe(
       "Dragão Ancião",
@@ -382,6 +408,18 @@ describe("combate", () => {
     expect(turnoAposTrocar(0, 1, 0)).toBe(1);
     expect(turnoAposTrocar(4, 1, 0)).toBe(4);
   });
+
+  it("as setas trocam as duas pessoas do toque, mesmo se a ordem mudou em outro aparelho", () => {
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((slug) => ({ slug, name: slug, init: 0 }));
+    const slugs = (r: { order: { slug: string }[] } | null) => r?.order.map((o) => o.slug);
+    expect(trocarVizinhos([a, b, c], 1, "b", "c")).toEqual({ order: [a, c, b], turn: 2 });
+    // Entrou alguém antes: os índices mudaram, as pessoas não.
+    expect(slugs(trocarVizinhos([d, a, b, c], 0, "b", "c"))).toEqual(["d", "a", "c", "b"]);
+    // Um deles saiu, não são mais vizinhos, ou o outro aparelho já trocou: não mexe.
+    expect(trocarVizinhos([a, b], 0, "b", "c")).toBeNull();
+    expect(trocarVizinhos([b, a, c], 0, "b", "c")).toBeNull();
+    expect(trocarVizinhos([a, c, b], 0, "b", "c")).toBeNull();
+  });
 });
 
 describe("evento do Bastião (d100)", () => {
@@ -488,9 +526,16 @@ describe("ficha de classe: atributos, proficiência, CD de magia", () => {
     expect(espacosDeMagia("pacto", 11)).toEqual([{ nivel: 5, max: 3 }]);
   });
 
-  it("espaços de magia: terço-conjurador usa a tabela completa em 1/3 do nível", () => {
-    expect(espacosDeMagia("terco", 2)).toEqual([]); // floor(2/3) = 0
-    expect(espacosDeMagia("terco", 3)).toEqual([{ nivel: 1, max: 2 }]); // floor(3/3) = 1
+  it("espaços de magia: terço-conjurador começa no nível 3 e sobe em 1/3 do nível, arredondado pra CIMA", () => {
+    const espacos = (nivel: number) => espacosDeMagia("terco", nivel).map((e) => e.max);
+    expect(espacos(2)).toEqual([]);
+    expect(espacos(3)).toEqual([2]);
+    expect(espacos(4)).toEqual([3]);
+    expect(espacos(7)).toEqual([4, 2]);
+    expect(espacos(10)).toEqual([4, 3]);
+    expect(espacos(13)).toEqual([4, 3, 2]);
+    expect(espacos(16)).toEqual([4, 3, 3]);
+    expect(espacos(19)).toEqual([4, 3, 3, 1]);
   });
 
   it("nível total: soma o nível de todas as classes (multiclasse)", () => {

@@ -109,11 +109,11 @@ export type EstadoConjuracao = {
 /** Magias cujo efeito é um bônus fixo na CA — as únicas que o app sabe aplicar sozinho
  *  (conferido no SRD 5.2). Chave: nome em português e em inglês, em minúsculas.
  *  Armadura Arcana não entra: ela TROCA a conta da CA (13 + Des), não soma. */
-const EFEITOS_DE_CA: { nomes: string[]; delta: number; concentracao: boolean }[] = [
+const EFEITOS_DE_CA: { nomes: string[]; delta: number; concentracao: boolean; ateOTurno?: boolean }[] = [
   { nomes: ["escudo da fé", "shield of faith"], delta: 2, concentracao: true },
   { nomes: ["velocidade", "haste"], delta: 2, concentracao: true },
-  // Dura até o começo do seu próximo turno: o jogador encerra à mão.
-  { nomes: ["escudo arcano", "shield"], delta: 5, concentracao: false },
+  // Dura até o começo do próximo turno de quem conjurou: `avancarTurno` encerra sozinho.
+  { nomes: ["escudo arcano", "shield"], delta: 5, concentracao: false, ateOTurno: true },
 ];
 
 /** O efeito na CA de uma magia, ou null se o app não conhece (ou se não é de CA). */
@@ -121,6 +121,15 @@ export function efeitoDeCa(nomeDaMagia: string): { delta: number; concentracao: 
   const n = nomeDaMagia.trim().toLowerCase();
   const e = EFEITOS_DE_CA.find((x) => x.nomes.includes(n));
   return e ? { delta: e.delta, concentracao: e.concentracao } : null;
+}
+
+/** Os modificadores de quem começa o turno agora, com o Escudo Arcano desligado,
+ *  ou null se ele não estava ligado. Os outros efeitos ficam como estão. */
+export function encerrarNoComecoDoTurno(modificadores: Modificador[] | null | undefined): Modificador[] | null {
+  const acaba = (m: Modificador) =>
+    m.ativo && m.campo === "ca" && EFEITOS_DE_CA.some((e) => e.ateOTurno && e.nomes.includes(m.nome.trim().toLowerCase()));
+  if (!modificadores?.some(acaba)) return null;
+  return modificadores.map((m) => (acaba(m) ? { ...m, ativo: false } : m));
 }
 
 export type ResultadoConjuracao = {

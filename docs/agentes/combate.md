@@ -195,13 +195,24 @@
   vez!" pra avançar o turno sozinho, sem depender do Mestre. Só aparece
   quando é a vez do próprio personagem — o Mestre continua sendo o único que
   passa a vez de qualquer um.
+  **Dois toques quase juntos não pulam ninguém** (22/12/2026): `avancarTurno`
+  guarda a rodada e o SLUG vistos no toque; se, ao gravar, outro aparelho já
+  passou aquela vez, não anda de novo e não loga nem entra no desfazer. É o
+  slug e não o índice porque alguém pode ter entrado na ordem no meio. As setas
+  da ordem seguem a mesma ideia (`trocarVizinhos`). Limite: se o aviso do outro
+  aparelho chegar antes do segundo toque, o app vê um toque legítimo e avança.
+- **Quem está na ordem sem ficha na tela** (ficha recém-apagada, ou NPC novo que
+  chegou na ordem antes da ficha) aparece como "Combatente" pra todos menos o
+  Mestre, e no log (`nomeSemFicha`): sem a ficha não dá pra saber se é oculto.
 ## Salvaguarda em massa (09/10/2026, sem migration)
 
 Em Combate → Ações em massa (só o Mestre): escolhe os alvos, o atributo, a CD, o dano ("8d6 fogo", "2d8+4", "12" ou vazio = sem dano)
 e se quem passa leva metade, nada ou tudo. **Rolar** tira um d20 por alvo (bônus = o `save_*` do cartão, que manda; NPC sem ficha de
-atributos fica com 0 e o Mestre corrige) e rola o dano **uma vez só**, igual pra todos (`lib/salvaguarda.ts`, 12 testes; tela em
+atributos fica com 0 e o Mestre corrige) e rola o dano **uma vez só**, igual pra todos (`lib/salvaguarda.ts`, testado; tela em
 `SalvaguardaEmMassa.tsx`). Regras 2024: passa quem chega na CD; **20 e 1 naturais não passam nem falham sozinhos** (isso é só do teste
-de morte); metade arredonda pra baixo (`metadeDoDano`). O Mestre vê uma linha por alvo — "🎲 11 +5 = 16", passou/falhou (toque troca e
+de morte); metade arredonda pra baixo (`metadeDoDano`). **Paralisado, Petrificado, Atordoado e Inconsciente (e jogador a 0 PV) falham
+sozinhos em Força e Destreza** (`falhaSozinho`): a linha mostra "falha: Paralisado" no lugar da conta, e o toque ainda troca pra "passou".
+Incapacitado sozinho rola normal, por isso a lista não é a que quebra a concentração. O Mestre vê uma linha por alvo — "🎲 11 +5 = 16", passou/falhou (toque troca e
 recalcula o dano) e o dano editável (resistência, imunidade e dado rolado na mesa são texto livre na ficha, que o app não lê) — e só
 então "Aplicar o dano": passa por `danoComLog` (concentração, PV temporário, log anti-spoiler) numa escrita só e entra no ↩ Desfazer.
 **A linha pública do log só tem a contagem** ("🎲 Salvaguarda de Destreza (CD 15): 1 passou, 1 falhou"), sem nome: NPC oculto continua

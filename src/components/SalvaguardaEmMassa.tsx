@@ -14,15 +14,17 @@ import {
   CD_MINIMA,
   bonusDaSalvaguarda,
   danoNoAlvo,
+  falhaSozinho,
   lerDanoDaSalvaguarda,
   linhaDaSalvaguarda,
   rolarDanoDoEfeito,
   rolarSalvaguardas,
   rotuloDoDano,
   type AoPassar,
+  type RolagemDoAlvo,
 } from "@/lib/salvaguarda";
 
-type Linha = { id: string; nome: string; d20: number; bonus: number; total: number; passou: boolean; dano: string };
+type Linha = RolagemDoAlvo & { nome: string; dano: string };
 
 type Resultado = {
   atributo: Atributo;
@@ -77,7 +79,7 @@ export function SalvaguardaEmMassa({
     }
     registrarUso("acao:salvaguarda-massa");
     const rolagens = rolarSalvaguardas(
-      selecionados.map((p) => ({ id: p.id, bonus: bonusDaSalvaguarda(p, atributo) })),
+      selecionados.map((p) => ({ id: p.id, bonus: bonusDaSalvaguarda(p, atributo), falha: falhaSozinho(p, atributo) })),
       cdNum,
       rolarDado,
     );
@@ -219,7 +221,7 @@ export function SalvaguardaEmMassa({
               <li key={l.id}>
                 <span className="salvnome">{l.nome}</span>
                 <span className="salvconta">
-                  🎲 {l.d20} {SINAL(l.bonus)} = {l.total}
+                  {l.falha ? `falha: ${l.falha}` : `🎲 ${l.d20} ${SINAL(l.bonus)} = ${l.total}`}
                 </span>
                 <button
                   type="button"

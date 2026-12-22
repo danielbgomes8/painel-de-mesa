@@ -15,6 +15,7 @@ import { nomeDoDono } from "@/lib/companheiros";
 import {
   estaCaido,
   nomeExibidoIniciativa,
+  nomeSemFicha,
   numerarNpcsNaOrdem,
   proximosDaOrdem,
   pvExibidoIniciativa,
@@ -88,7 +89,7 @@ export function Telao({
   const nomeExibido = atual
     ? pv
       ? nomeExibidoIniciativa(pv, contagensNpc[combate.turn], false)
-      : atual.name
+      : nomeSemFicha(atual.name, false)
     : null;
   const pvVisivel = pv ? pvExibidoIniciativa(pv, false) : null;
   // Companheiro age na vez do dono: o telão diz de quem é pra mesa saber quem decide.
@@ -112,7 +113,7 @@ export function Telao({
     const dele = personagens.find((p) => p.slug === item.slug) ?? null;
     return {
       chave: `${item.slug}-${i}`,
-      nome: dele ? nomeExibidoIniciativa(dele, contagensNpc[i], false) : item.name,
+      nome: dele ? nomeExibidoIniciativa(dele, contagensNpc[i], false) : nomeSemFicha(item.name, false),
     };
   });
 

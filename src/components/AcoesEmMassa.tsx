@@ -18,7 +18,8 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
   const [valor, setValor] = useState("");
   const [cond, setCond] = useState<string>(CONDICOES[0]);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [descansando, setDescansando] = useState(false);
+  /** Uma ação por vez: com internet lenta, o segundo toque aplicava o dano de novo. */
+  const [ocupado, setOcupado] = useState(false);
   const [xpValor, setXpValor] = useState("");
 
   const selecionados = useMemo(
@@ -28,6 +29,15 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
 
   function alternar(id: string) {
     setAlvos((a) => ({ ...a, [id]: !a[id] }));
+  }
+
+  async function gravar(mudancas: MudancaPersonagem[]): Promise<boolean> {
+    setOcupado(true);
+    try {
+      return await sala.atualizarVariosPersonagens(mudancas.map((m) => ({ id: m.id, patch: m.depois })));
+    } finally {
+      setOcupado(false);
+    }
   }
 
   async function aplicarPV(sinal: 1 | -1) {
@@ -47,7 +57,7 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
     }
     // Só loga depois que a escrita das fichas confirmar — senão o log jura
     // uma cura que não aconteceu se a escrita falhar (achado ao testar).
-    const deuCerto = await sala.atualizarVariosPersonagens(mudancas.map((m) => ({ id: m.id, patch: m.depois })));
+    const deuCerto = await gravar(mudancas);
     setValor("");
     if (!deuCerto) return;
     sala.registrarVariosLogs(textos);
@@ -73,7 +83,7 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
       mudancas.push(mudancaDe(p, patch));
       textos.push(texto);
     }
-    const deuCerto = await sala.atualizarVariosPersonagens(mudancas.map((m) => ({ id: m.id, patch: m.depois })));
+    const deuCerto = await gravar(mudancas);
     if (!deuCerto) return;
     sala.registrarVariosLogs(textos);
     const oQue = `${ligar ? cond : `fim de ${cond}`} em ${contarAlvos(mudancas.length)}`;
@@ -89,7 +99,7 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
   /** Descanso longo de quem está selecionado — nem todo mundo descansa junto, então o Mestre escolhe. Com a
    *  campanha contando os dias, o descanso passa 1 dia (uma vez, qualquer que seja o número de selecionados). */
   async function descansoLongo() {
-    if (descansando || selecionados.length === 0) return;
+    if (ocupado || selecionados.length === 0) return;
     const nomes = selecionados.map((p) => p.name).join(", ");
     const passaODia = tempo.tempo !== null;
     if (
@@ -98,22 +108,25 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
       )
     )
       return;
-    setDescansando(true);
+    setOcupado(true);
     setAviso(null);
-    const ok = await sala.atualizarVariosPersonagens(selecionados.map((p) => ({ id: p.id, patch: aplicarDescansoLongo(p) })));
-    if (!ok) {
-      setAviso("Não consegui aplicar o descanso nas fichas, então o dia não passou.");
-    } else if (passaODia) {
-      const r = await tempo.mudarDia(1);
-      if (!r) {
-        setAviso("As fichas descansaram, mas não consegui passar o dia. Use \"+ 1 dia\" em Campanha → Dia.");
-      } else {
-        sala.registrarVariosLogs(linhasDoAvanco(tempo.efeitos, r.antes, r.depois, nomes));
-        const venceram = efeitosQueVenceram(tempo.efeitos, r.antes.dia, r.depois.dia);
-        setAviso(venceram.length > 0 ? `Venceu: ${venceram.map((e) => e.nome).join(", ")}.` : null);
+    try {
+      const ok = await sala.atualizarVariosPersonagens(selecionados.map((p) => ({ id: p.id, patch: aplicarDescansoLongo(p) })));
+      if (!ok) {
+        setAviso("Não consegui aplicar o descanso nas fichas, então o dia não passou.");
+      } else if (passaODia) {
+        const r = await tempo.mudarDia(1);
+        if (!r) {
+          setAviso("As fichas descansaram, mas não consegui passar o dia. Use \"+ 1 dia\" em Campanha → Dia.");
+        } else {
+          sala.registrarVariosLogs(linhasDoAvanco(tempo.efeitos, r.antes, r.depois, nomes));
+          const venceram = efeitosQueVenceram(tempo.efeitos, r.antes.dia, r.depois.dia);
+          setAviso(venceram.length > 0 ? `Venceu: ${venceram.map((e) => e.nome).join(", ")}.` : null);
+        }
       }
+    } finally {
+      setOcupado(false);
     }
-    setDescansando(false);
   }
 
   /** Dá XP aos jogadores selecionados: o mesmo valor pra cada um ("cada") ou um prêmio dividido entre eles
@@ -147,7 +160,7 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
       textos.push(linhaDeXp(p.name, depois - antes, depois));
     }
     if (mudancas.length === 0) return;
-    const deuCerto = await sala.atualizarVariosPersonagens(mudancas.map((m) => ({ id: m.id, patch: m.depois })));
+    const deuCerto = await gravar(mudancas);
     if (!deuCerto) return;
     sala.registrarVariosLogs(textos);
     const oQue = `${cada > 0 ? "+" : "−"}${formatarXp(Math.abs(cada))} XP em ${contarAlvos(mudancas.length)}`;
@@ -197,10 +210,10 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
           value={valor}
           onChange={(e) => setValor(e.target.value)}
         />
-        <button type="button" className="btn" disabled={n === 0} onClick={() => aplicarPV(-1)}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={() => aplicarPV(-1)}>
           Aplicar dano
         </button>
-        <button type="button" className="btn" disabled={n === 0} onClick={() => aplicarPV(1)}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={() => aplicarPV(1)}>
           Aplicar cura
         </button>
         <select value={cond} onChange={(e) => setCond(e.target.value)}>
@@ -210,13 +223,13 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
             </option>
           ))}
         </select>
-        <button type="button" className="btn" disabled={n === 0} onClick={() => aplicarCondicao(true)}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={() => aplicarCondicao(true)}>
           Adicionar condição
         </button>
-        <button type="button" className="btn" disabled={n === 0} onClick={() => aplicarCondicao(false)}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={() => aplicarCondicao(false)}>
           Remover condição
         </button>
-        <button type="button" className="btn" disabled={n === 0 || descansando} onClick={descansoLongo}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={descansoLongo}>
           🌙 Descanso longo{tempo.tempo ? " (passa 1 dia)" : ""}
         </button>
       </div>
@@ -230,10 +243,10 @@ export function AcoesEmMassa({ sala, tempo }: { sala: Sala; tempo: Tempo }) {
           value={xpValor}
           onChange={(e) => setXpValor(e.target.value)}
         />
-        <button type="button" className="btn" disabled={n === 0} onClick={() => darXp("cada")}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={() => darXp("cada")}>
           🏅 XP pra cada
         </button>
-        <button type="button" className="btn" disabled={n === 0} onClick={() => darXp("dividir")}>
+        <button type="button" className="btn" disabled={n === 0 || ocupado} onClick={() => darXp("dividir")}>
           🏅 Dividir XP
         </button>
       </div>

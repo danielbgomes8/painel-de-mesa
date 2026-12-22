@@ -2013,6 +2013,12 @@ body:has(.desfazerbarra) .proximoturno {
   margin: -8px 0 16px;
   overflow: hidden;
 }
+/* Quem não pode agir (a 0 PV, Atordoado...) vê isto no lugar da lista. */
+.turnopcoes-impedido {
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
 .turnopcoes-cab {
   width: 100%;
   display: flex;

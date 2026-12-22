@@ -18,12 +18,20 @@ export function CampoTexto({
 }) {
   const [rascunho, setRascunho] = useState(valor);
   const focado = useRef(false);
+  /** Digitou desde que entrou no campo? Sem isso, tocar e sair regravava o
+   *  valor velho por cima do que outro aparelho mudou nesse meio-tempo. */
+  const mexeu = useRef(false);
 
   useEffect(() => {
     if (!focado.current) setRascunho(valor);
   }, [valor]);
 
   function commit() {
+    if (!mexeu.current) {
+      setRascunho(valor);
+      return;
+    }
+    mexeu.current = false;
     if (rascunho !== valor) onCommit(rascunho);
   }
 
@@ -36,8 +44,12 @@ export function CampoTexto({
       value={rascunho}
       onFocus={() => {
         focado.current = true;
+        mexeu.current = false;
       }}
-      onChange={(e) => setRascunho(e.target.value)}
+      onChange={(e) => {
+        mexeu.current = true;
+        setRascunho(e.target.value);
+      }}
       onBlur={() => {
         focado.current = false;
         commit();

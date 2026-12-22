@@ -22,6 +22,7 @@ import {
   limitarPV,
   podeEditarPersonagem,
   nivelTotal,
+  voltaUmNoDescansoCurto,
 } from "@/lib/regras";
 import { CampoTextoAdiado } from "@/components/CampoTextoAdiado";
 import { CampoNumero } from "@/components/CampoNumero";
@@ -67,6 +68,33 @@ export async function mudarPVComLog(sala: Sala, p: Personagem, delta: number): P
   return retorno;
 }
 
+/**
+ * Conjurar (ou encerrar um efeito): grava a ficha e só então escreve no log e
+ * guarda pro desfazer, que devolve espaço, concentração e CA juntos. Truque
+ * sem concentração não muda a ficha: vai só pro log. `false` = não gravou.
+ */
+export async function gravarMagiaComLog(
+  sala: Pick<Sala, "atualizarVariosPersonagens" | "registrarLog" | "lembrarDesfazer">,
+  p: Personagem,
+  mudanca: Partial<Personagem>,
+  linha: string | null,
+  rotulo: string,
+): Promise<boolean> {
+  const mudaFicha = Object.keys(mudanca).length > 0;
+  if (mudaFicha && !(await sala.atualizarVariosPersonagens([{ id: p.id, patch: mudanca }]))) return false;
+  if (linha) void sala.registrarLog(linha);
+  if (mudaFicha) {
+    sala.lembrarDesfazer({
+      rotulo,
+      textoLog: textoDesfeito(linha ? [linha] : [], ""),
+      personagens: [mudancaDe(p, mudanca)],
+      combate: null,
+      criados: [],
+    });
+  }
+  return true;
+}
+
 export function FichaPersonagem({
   personagem: p,
   souMestre,
@@ -88,6 +116,9 @@ export function FichaPersonagem({
   const editavel = podeEditarPersonagem(souMestre, ehMinha);
   const [mostrarExtras, setMostrarExtras] = useState(false);
   const [mostrarFichaCompleta, setMostrarFichaCompleta] = useState(false);
+
+  const gravarMagia = (mudanca: Partial<Personagem>, linha: string | null, rotulo: string) =>
+    gravarMagiaComLog(sala, p, mudanca, linha, rotulo);
 
   function mudarPV(delta: number) {
     mudarPVComLog(sala, p, delta);
@@ -193,7 +224,7 @@ export function FichaPersonagem({
           <div className="stat">
             <div className="lbl">CA</div>
             {editavel ? (
-              <CampoNumero valor={p.ac} onCommit={(n) => patch({ ac: n })} />
+              <CampoNumero rotulo="Classe de Armadura" valor={p.ac} onCommit={(n) => patch({ ac: n })} />
             ) : (
               <div className="val">{p.ac + efeitosDeCa(p).bonus}</div>
             )}
@@ -207,7 +238,7 @@ export function FichaPersonagem({
           <div className="stat">
             <div className="lbl">Iniciativa</div>
             {editavel ? (
-              <CampoNumero valor={p.init_mod} onCommit={(n) => patch({ init_mod: n })} />
+              <CampoNumero rotulo="Iniciativa" valor={p.init_mod} onCommit={(n) => patch({ init_mod: n })} />
             ) : (
               <div className="val">{sinal(p.init_mod)}</div>
             )}
@@ -215,7 +246,7 @@ export function FichaPersonagem({
           <div className="stat">
             <div className="lbl">Desl. (m)</div>
             {editavel ? (
-              <CampoNumero valor={p.speed} onCommit={(n) => patch({ speed: Math.max(0, n) })} />
+              <CampoNumero rotulo="Deslocamento em metros" valor={p.speed} onCommit={(n) => patch({ speed: Math.max(0, n) })} />
             ) : (
               <div className="val">{p.speed}</div>
             )}
@@ -223,7 +254,7 @@ export function FichaPersonagem({
           <div className="stat">
             <div className="lbl">Perc. passiva</div>
             {editavel ? (
-              <CampoNumero valor={p.pp} onCommit={(n) => patch({ pp: Math.max(0, n) })} />
+              <CampoNumero rotulo="Percepção passiva" valor={p.pp} onCommit={(n) => patch({ pp: Math.max(0, n) })} />
             ) : (
               <div className="val">{p.pp}</div>
             )}
@@ -259,7 +290,7 @@ export function FichaPersonagem({
               {editavel ? (
                 // Mostra 10 como ponto de partida se ainda não foi preenchido;
                 // só grava de verdade (tirando do null) quando o Mestre mexer.
-                <CampoNumero valor={p.spell_dc ?? 10} onCommit={(n) => patch({ spell_dc: Math.max(0, n) })} />
+                <CampoNumero rotulo="CD de magia" valor={p.spell_dc ?? 10} onCommit={(n) => patch({ spell_dc: Math.max(0, n) })} />
               ) : (
                 <div className="val">{p.spell_dc ?? 10}</div>
               )}
@@ -341,13 +372,14 @@ export function FichaPersonagem({
           <div className="hpsetrow">
             <span>máx</span>
             <CampoNumero
+              rotulo="PV máximo"
               valor={p.hp_max}
               onCommit={(n) => patch({ hp_max: Math.max(0, n), hp: limitarPV(p.hp, n) })}
             />
             <span>atual</span>
-            <CampoNumero valor={p.hp} onCommit={(n) => patch(ajustarPV(p, n))} />
+            <CampoNumero rotulo="PV atual" valor={p.hp} onCommit={(n) => patch(ajustarPV(p, n))} />
             <span>temp</span>
-            <CampoNumero valor={p.hp_temp} onCommit={(n) => patch({ hp_temp: Math.max(0, n) })} />
+            <CampoNumero rotulo="PV temporário" valor={p.hp_temp} onCommit={(n) => patch({ hp_temp: Math.max(0, n) })} />
           </div>
         )}
 
@@ -411,7 +443,7 @@ export function FichaPersonagem({
                   {sigla}
                 </div>
                 {editavel ? (
-                  <CampoNumero valor={p[campo]} onCommit={(n) => patch({ [campo]: n })} />
+                  <CampoNumero rotulo={`Resistência de ${nome}`} valor={p[campo]} onCommit={(n) => patch({ [campo]: n })} />
                 ) : (
                   <div className="val">{sinal(p[campo])}</div>
                 )}
@@ -465,6 +497,7 @@ export function FichaPersonagem({
             <div className="hpsetrow">
               <span>máx</span>
               <CampoNumero
+                rotulo="Dados de vida, máximo"
                 valor={p.hd_max}
                 onCommit={(n) => {
                   const max = Math.max(0, n);
@@ -513,7 +546,7 @@ export function FichaPersonagem({
             editavel={editavel}
             rotuloPip={(nome, k) => `${nome} uso ${k + 1}`}
             rotuloRemover={(nome) => `remover recurso ${nome}`}
-            detalhe={(r) => r.short_rest && " · desc. curto"}
+            detalhe={(r) => (voltaUmNoDescansoCurto(r.name) ? " · +1 no desc. curto" : r.short_rest && " · desc. curto")}
             onAlterarCur={(i, cur) => patch({ resources: p.resources.map((x, idx) => (idx === i ? { ...x, cur } : x)) })}
             onRemover={(i) => patch({ resources: p.resources.filter((_, idx) => idx !== i) })}
           />
@@ -592,7 +625,7 @@ export function FichaPersonagem({
           <>
             <FichaClasse personagem={p} editavel={editavel} patch={patch} />
             <div id={idAtalho(p.id, "magias")} className="alvo-atalho">
-              <MagiasPersonagem personagem={p} editavel={editavel} patch={patch} alterarListas={alterarListas} registrar={(t) => void sala.registrarLog(t)} />
+              <MagiasPersonagem personagem={p} editavel={editavel} patch={patch} alterarListas={alterarListas} gravar={gravarMagia} />
             </div>
             <div id={idAtalho(p.id, "inventario")} className="alvo-atalho">
               <InventarioPersonagem personagem={p} editavel={editavel} alterarListas={alterarListas} bau={bau} registrar={(t) => void sala.registrarLog(t)} />
@@ -614,7 +647,7 @@ export function FichaPersonagem({
               <>
                 <FichaClassicaJogador personagem={p} editavel={editavel} patch={patch} sala={sala} souMestre={souMestre} />
                 <FichaClasse personagem={p} editavel={editavel} patch={patch} />
-                <MagiasPersonagem personagem={p} editavel={editavel} patch={patch} alterarListas={alterarListas} registrar={(t) => void sala.registrarLog(t)} />
+                <MagiasPersonagem personagem={p} editavel={editavel} patch={patch} alterarListas={alterarListas} gravar={gravarMagia} />
                 <InventarioPersonagem personagem={p} editavel={editavel} alterarListas={alterarListas} bau={bau} registrar={(t) => void sala.registrarLog(t)} />
                 <FichaCompleta personagem={p} editavel={editavel} patch={patch} />
               </>
@@ -743,12 +776,16 @@ function FormContador({
           if (e.key === "Enter") adicionar();
         }}
       />
-      {comDescansoCurto && (
-        <label className="checklabel">
-          <input type="checkbox" checked={curto} onChange={(e) => setCurto(e.target.checked)} />
-          recupera no descanso curto
-        </label>
-      )}
+      {/* Fúria e companhia voltam 1 por regra: a caixinha não valeria nada. */}
+      {comDescansoCurto &&
+        (voltaUmNoDescansoCurto(nome) ? (
+          <span className="checklabel">recupera 1 no descanso curto</span>
+        ) : (
+          <label className="checklabel">
+            <input type="checkbox" checked={curto} onChange={(e) => setCurto(e.target.checked)} />
+            recupera no descanso curto
+          </label>
+        ))}
       <button type="button" className="btn" onClick={adicionar}>
         + {comDescansoCurto ? "recurso" : "item"}
       </button>

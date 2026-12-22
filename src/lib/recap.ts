@@ -14,6 +14,7 @@
  * é um rascunho que o Mestre edita, e contar de menos é melhor que inventar.
  */
 
+import { MARCA_DE_DESFEITO } from "./desfazer";
 import { ehLinhaDoBau } from "./historicoBau";
 import { ehLinhaDeTempo } from "./tempoCampanha";
 import { ehLinhaDeXp } from "./experiencia";
@@ -98,7 +99,25 @@ function nomeDaMagia(resto: string): string {
   }
 }
 
-/** Conta o que aconteceu nas linhas de uma sessão. `jogadores` são os nomes dos
+/** Tira o que foi desfeito: cada "↩ Desfeito: X" sai e leva junto o "X" mais
+ *  próximo antes dele. Desfazer em massa só grava um resumo ("dano de 7 em 2
+ *  alvos"), que não diz quais linhas eram: ele sai, mas as originais ficam. */
+function semOQueFoiDesfeito(linhas: LinhaDoLog[]): string[] {
+  const textos: string[] = [];
+  for (const { text } of linhas) {
+    const texto = text.trim();
+    if (!texto.startsWith(MARCA_DE_DESFEITO)) {
+      textos.push(texto);
+      continue;
+    }
+    const i = textos.lastIndexOf(texto.slice(MARCA_DE_DESFEITO.length).trim());
+    if (i !== -1) textos.splice(i, 1);
+  }
+  return textos;
+}
+
+/** Conta o que aconteceu nas linhas de uma sessão (em ordem cronológica).
+ *  `jogadores` são os nomes dos
  *  personagens dos jogadores: quem não é jogador conta como inimigo. */
 export function resumirSessao(linhas: LinhaDoLog[], jogadores: string[]): Resumo {
   const sao = new Set(jogadores);
@@ -122,8 +141,7 @@ export function resumirSessao(linhas: LinhaDoLog[], jogadores: string[]): Resumo
     if (!lista.includes(v)) lista.push(v);
   };
 
-  for (const { text: bruto } of linhas) {
-    const texto = bruto.trim();
+  for (const texto of semOQueFoiDesfeito(linhas)) {
     if (ehLinhaDoBau(texto)) {
       if (r.bau[r.bau.length - 1] !== texto) r.bau.push(texto);
       continue;

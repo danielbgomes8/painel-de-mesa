@@ -122,7 +122,7 @@ da aba continua `"diario"` (`BarraAbas.tsx`); só o rótulo mudou.
 
 Botão **📝 Gerar recap da sessão** em Campanha → Sessões (só o Mestre). Escolhe uma sessão e o app escreve um
 RASCUNHO que cai no formulário "nova entrada" do Diário; **nada é salvo** até o Mestre editar e apertar
-"+ nova entrada". Regras puras em `lib/recap.ts` (testadas, 22 testes), tela em `RecapDaSessao.tsx`.
+"+ nova entrada". Regras puras em `lib/recap.ts` (testadas), tela em `RecapDaSessao.tsx`.
 
 - **Não existe "sessão" no banco.** Sessão = trecho do log de combate sem buraco de mais de 3 h
   (`detectarSessoes`); trecho com menos de 5 linhas é mexida avulsa e não aparece. A lista mostra até 6.
@@ -134,6 +134,8 @@ RASCUNHO que cai no formulário "nova entrada" do Diário; **nada é salvo** at�
   **se alguém mudar uma frase do log, o teste do recap quebra de propósito.** Linha não reconhecida é ignorada
   (contar de menos é melhor que inventar). Quem não é jogador conta como inimigo; PV de inimigo não vai pro log, então
   o recap só sabe o dano total que eles sofreram, não quantos caíram.
+- **O que foi desfeito não conta** (22/12/2026): "↩ Desfeito: X" sai e leva junto o "X" mais próximo antes dele. Antes, dano desfeito
+  contava em dobro. Limite: desfazer uma ação em MASSA só grava um resumo, sem dizer as linhas, então as originais continuam contando.
 - **Por isso o baú agora escreve no log** (`🎒 Ana pegou 2× Poção do baú`, `💰 O Mestre guardou 41 PO no baú`, divisão
   de dinheiro, item jogado fora, e "guardar no baú" a partir do inventário). É a única fonte do tesouro no recap.
 - Cartões do Quadro mostrados à mesa (`destaque_em` dentro da sessão + 30 min, só os `revelado`) entram como
