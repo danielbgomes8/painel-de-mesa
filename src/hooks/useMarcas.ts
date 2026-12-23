@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase, supabaseConfigurado } from "@/lib/supabase";
 import { relatarErro } from "@/lib/relatarErro";
+import { criarEscudoDeEco } from "@/lib/escudoDeEco";
 import { ehTabelaAusente } from "@/lib/cenas";
 import { MARCAS_MAXIMAS, normalizarMarca, type Marca, type NovaMarca } from "@/lib/marcas";
 
@@ -44,6 +45,9 @@ export function useMarcas(cenaId: string | null, codigo: string): Marcas {
   useEffect(() => {
     ref.current = marcas;
   }, [marcas]);
+  // O aviso de tempo real de um gesto ANTERIOR não pode devolver o desenho ao que era no meio de gestos seguidos
+  // (lib/escudoDeEco.ts); passada a janela, as marcas da cena são relidas uma vez.
+  const [escudo] = useState(() => criarEscudoDeEco());
 
   const mexer = useCallback(
     (fn: (atual: Marca[]) => Marca[], extra: { carregou?: boolean; indisponivel?: boolean } = {}) => {
@@ -85,12 +89,18 @@ export function useMarcas(cenaId: string | null, codigo: string): Marcas {
         (atual) => {
           // Marca criada agora há pouco, ainda não devolvida pelo banco, fica.
           const ids = new Set(lidas.map((m) => m.id));
-          return [...lidas, ...atual.filter((m) => !ids.has(m.id) && m.created_at === "")];
+          // A que acabamos de gravar também: a foto pode ter sido tirada antes da gravação.
+          const certas = lidas.map((m) => (escudo.protegido(m.id) ? (atual.find((a) => a.id === m.id) ?? m) : m));
+          return [...certas, ...atual.filter((m) => !ids.has(m.id) && m.created_at === "")];
         },
         { carregou: true, indisponivel: false },
       );
       return true;
     }
+
+    escudo.aoFechar(() => {
+      void carregar();
+    });
 
     const aoVoltar = () => {
       if (document.visibilityState === "visible") void carregar();
@@ -109,7 +119,7 @@ export function useMarcas(cenaId: string | null, codigo: string): Marcas {
             return;
           }
           const nova = normalizarMarca(msg.new);
-          if (!nova) return;
+          if (!nova || escudo.protegido(nova.id)) return;
           mexer((atual) => (atual.some((m) => m.id === nova.id) ? atual.map((m) => (m.id === nova.id ? nova : m)) : [...atual, nova]));
         })
         .subscribe((status) => {
@@ -119,11 +129,13 @@ export function useMarcas(cenaId: string | null, codigo: string): Marcas {
 
     return () => {
       vivo = false;
+      escudo.encerrar();
+      escudo.aoFechar(() => {});
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("online", aoVoltar);
       if (canal) supabase.removeChannel(canal);
     };
-  }, [cenaId, mexer]);
+  }, [cenaId, mexer, escudo]);
 
   const adicionar = useCallback<Marcas["adicionar"]>(
     async (nova) => {
@@ -163,6 +175,7 @@ export function useMarcas(cenaId: string | null, codigo: string): Marcas {
   const atualizar = useCallback<Marcas["atualizar"]>(
     async (id, patch) => {
       const antes = ref.current;
+      escudo.proteger(id);
       mexer((atual) => atual.map((m) => (m.id === id ? { ...m, ...patch } : m)));
       const { error } = await supabase.from("cena_marcas").update(patch).eq("id", id);
       if (error) {
@@ -174,7 +187,7 @@ export function useMarcas(cenaId: string | null, codigo: string): Marcas {
       setAviso(null);
       return true;
     },
-    [mexer],
+    [mexer, escudo],
   );
 
   const remover = useCallback<Marcas["remover"]>(
