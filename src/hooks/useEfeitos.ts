@@ -134,7 +134,9 @@ export function useEfeitos(codigo: string): Efeitos {
   }, []);
 
   const limparTodos = useCallback<Efeitos["limparTodos"]>(async () => {
-    if (ref.current.length === 0) return true;
+    // Sem a tabela não há o que apagar. Lista vazia na tela NÃO é motivo pra parar: outro aparelho pode ter
+    // acabado de criar um, e o aviso dele ainda não chegou aqui.
+    if (indisponivel) return true;
     const { error } = await supabase.from("combate_efeitos").delete().eq("room_code", codigo);
     if (error) {
       relatarErro("limparEfeitosDoCombate", error);
@@ -142,7 +144,7 @@ export function useEfeitos(codigo: string): Efeitos {
     }
     setEfeitos([]);
     return true;
-  }, [codigo]);
+  }, [codigo, indisponivel]);
 
   return { efeitos, indisponivel, criar, remover, limparTodos };
 }

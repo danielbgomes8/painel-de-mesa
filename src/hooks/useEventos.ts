@@ -152,7 +152,9 @@ export function useEventos(codigo: string): Eventos {
   }, []);
 
   const limparTodos = useCallback<Eventos["limparTodos"]>(async () => {
-    if (ref.current.length === 0) return true;
+    // Sem a tabela não há o que apagar. Lista vazia na tela NÃO é motivo pra parar: outro aparelho pode ter
+    // acabado de criar um, e o aviso dele ainda não chegou aqui.
+    if (indisponivel) return true;
     const { error } = await supabase.from("combate_eventos").delete().eq("room_code", codigo);
     if (error) {
       relatarErro("limparEventosDoCombate", error);
@@ -160,7 +162,7 @@ export function useEventos(codigo: string): Eventos {
     }
     setEventos([]);
     return true;
-  }, [codigo]);
+  }, [codigo, indisponivel]);
 
   return { eventos, indisponivel, criar, marcarFeito, remover, limparTodos };
 }

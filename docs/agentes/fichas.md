@@ -466,11 +466,17 @@ testes instáveis do robô (a caixa "secreta" da porta piscava e o `uncheck()` n
 - **`lib/escudoDeEco.ts`**: sem `updated_at` o critério é o TEMPO. Ao gravar numa linha, `escudo.proteger(id)`; durante 3 s o
   aviso dessa linha é ignorado (`escudo.protegido(id)`); passada a janela o hook RELÊ a tabela uma vez (`escudo.aoFechar`), o que
   traz o que outro aparelho mudou nesse meio tempo. Falta só o atraso, nunca o dado.
-- **Aplicado em** `useRelogios` (`atualizar`) e `useParedes` (`alternarPorta`, `atualizarPorta`). **Não precisa** de `loja`, `bau` e
+- **Aplicado em** `useRelogios` (`atualizar`), `useParedes` (`alternarPorta`, `atualizarPorta`), `usePecas` e, desde 23/12/2026,
+  `useCenas` (`atualizarCena`, `mandarParaMesa`) e `useMarcas` (`atualizar`), com teste em `ecosDoMapa.test.ts`. **Não precisa** de `loja`, `bau` e
   `tempo`: eles gravam por comparar-e-trocar contra o BANCO (leem a linha, só gravam se ela ainda for a que leram), não contra a tela.
 - **Se for escrever hook novo** que grava valor CALCULADO do que a tela mostra (`cheias + 1`, `!aberta`), use o escudo, ou
   compare-e-troque contra o banco como `useBau.ajustar`. Teste com `bd.reterEcos()` / `bd.soltarEcos(n)` (`bancoFalsoParaTeste.ts`).
-- **Ainda sem escudo**: `usePecas`, `useArmadilhas`, `useMarcas`, `useEfeitos`, `useCenas`, `useNevoa`, `useFolhas`, `useQuadro`. Numa
+- **O caso de `useCenas` e `useMarcas`** (achado pelo robô, que falhava "sozinho" em `alinharGrade` e `editarDesenho`): os botões
+  −1/+0,1 da grade e girar/redimensionar um desenho partem do que está NA TELA, então o eco atrasado fazia o segundo toque valer
+  sobre o número velho. Nesses dois, a releitura também respeita o escudo (foto tirada antes da gravação não volta a tela atrás).
+- **Limpar a lista inteira não olha a tela**: `limparTodos` de `useEfeitos` e `useEventos` parava se a lista estivesse vazia aqui,
+  e o efeito que outro aparelho acabara de criar sobrava depois de "Reiniciar combate" (`limparCombate.test.ts`).
+- **Ainda sem escudo**: `useArmadilhas`, `useEfeitos`, `useNevoa`, `useFolhas`, `useQuadro`. Numa
   BUSCA por contas sobre o estado (`+ delta`, `!x.aberta`...) não achei gravação calculada da tela neles (não li um por um), então
   no pior caso piscam por instantes. Se aparecer toque perdido num deles, o conserto é o mesmo e já tem molde pronto.
 ~~O que NÃO foi resolvido: dois aparelhos mexendo na MESMA lista da MESMA pessoa~~ — resolvido em 05/10/2026, ver "Listas da

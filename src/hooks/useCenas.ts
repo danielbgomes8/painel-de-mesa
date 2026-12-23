@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase, supabaseConfigurado } from "@/lib/supabase";
 import { relatarErro } from "@/lib/relatarErro";
+import { criarEscudoDeEco } from "@/lib/escudoDeEco";
 import { prepararImagem, ErroDeImagem } from "@/lib/imagem";
 import { caminhoDaImagem, ehTabelaAusente, gradePxParaQuadrados, normalizarCena, type Cena } from "@/lib/cenas";
 
@@ -46,6 +47,9 @@ export function useCenas(codigo: string): Cenas {
   useEffect(() => {
     ref.current = cenas;
   }, [cenas]);
+  // O aviso de tempo real de uma gravação ANTERIOR não pode devolver a tela ao valor velho no meio de ajustes
+  // seguidos (lib/escudoDeEco.ts); passada a janela, as cenas são relidas uma vez.
+  const [escudo] = useState(() => criarEscudoDeEco());
 
   useEffect(() => {
     if (!supabaseConfigurado) return;
@@ -78,10 +82,16 @@ export function useCenas(codigo: string): Cenas {
       }
       falhou = false;
       setIndisponivel(false);
-      setCenas((data ?? []).map(normalizarCena).filter((c): c is Cena => c !== null));
+      const lidas = (data ?? []).map(normalizarCena).filter((c): c is Cena => c !== null);
+      // Cena que acabamos de gravar fica como está: a foto pode ter sido tirada antes da gravação.
+      setCenas((atual) => lidas.map((c) => (escudo.protegido(c.id) ? (atual.find((a) => a.id === c.id) ?? c) : c)));
       setCarregando(false);
       return true;
     }
+
+    escudo.aoFechar(() => {
+      void carregar();
+    });
 
     const aoVoltar = () => {
       if (document.visibilityState === "visible") void carregar();
@@ -103,7 +113,7 @@ export function useCenas(codigo: string): Cenas {
               return;
             }
             const nova = normalizarCena(msg.new);
-            if (!nova) return;
+            if (!nova || escudo.protegido(nova.id)) return;
             setCenas((atual) =>
               atual.some((c) => c.id === nova.id) ? atual.map((c) => (c.id === nova.id ? nova : c)) : [...atual, nova],
             );
@@ -124,12 +134,14 @@ export function useCenas(codigo: string): Cenas {
 
     return () => {
       vivo = false;
+      escudo.encerrar();
+      escudo.aoFechar(() => {});
       window.clearInterval(relogio);
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("online", aoVoltar);
       if (canal) supabase.removeChannel(canal);
     };
-  }, [codigo]);
+  }, [codigo, escudo]);
 
   const urlDaImagem = useCallback((c: Cena): string | null => {
     if (!c.imagem) return null;
@@ -138,6 +150,7 @@ export function useCenas(codigo: string): Cenas {
 
   const atualizarCena = useCallback<Cenas["atualizarCena"]>(async (id, mudanca) => {
     const antes = ref.current;
+    escudo.proteger(id);
     setCenas((atual) => atual.map((c) => (c.id === id ? { ...c, ...mudanca } : c)));
     const { error } = await supabase.from("cenas").update(mudanca).eq("id", id);
     if (error) {
@@ -148,12 +161,14 @@ export function useCenas(codigo: string): Cenas {
     }
     setAviso(null);
     return true;
-  }, []);
+  }, [escudo]);
 
   const mandarParaMesa = useCallback<Cenas["mandarParaMesa"]>(async (id) => {
     const antes = ref.current;
     const naMesaAgora = antes.find((c) => c.na_mesa);
     if (naMesaAgora?.id === id) return true;
+    if (naMesaAgora) escudo.proteger(naMesaAgora.id);
+    if (id) escudo.proteger(id);
     setCenas((atual) => atual.map((c) => ({ ...c, na_mesa: c.id === id })));
     // Duas escritas, nessa ordem: o banco só aceita UMA cena na mesa por sala,
     // então a antiga sai antes da nova entrar.
@@ -178,7 +193,7 @@ export function useCenas(codigo: string): Cenas {
     }
     setAviso(null);
     return true;
-  }, []);
+  }, [escudo]);
 
   const criarCena = useCallback<Cenas["criarCena"]>(
     async (arquivo, etapa) => {
